@@ -1,0 +1,16 @@
+# /etc/nginx/snippets/portalshit-admin-image-uploads.conf に配置する。
+# portalshit.net の HTTPS server に次の行を追加し、nginx -t の成功後にリロードする。
+# include /etc/nginx/snippets/portalshit-admin-image-uploads.conf;
+# アプリへの転送は既存の location @puma を使う。
+location ~ ^/admin/(attachments|photo_gallery/photos)$ {
+    # 画像と multipart/form-data の付加情報を含む、1 リクエストの上限。
+    # 上限を変更する場合は、下の JSON の limit_mib も更新する。
+    client_max_body_size 10M;
+    error_page 413 = @admin_image_upload_too_large;
+    try_files $uri @puma;
+}
+
+location @admin_image_upload_too_large {
+    default_type application/json;
+    return 413 '{"limit_mib":10}';
+}

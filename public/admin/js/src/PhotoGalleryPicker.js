@@ -1,7 +1,8 @@
 // Photo Gallery 用の一括アップロード。FileUploader が 1 枚ずつ即座に本文へ
 // 挿入するのに対し、こちらは全枚数をためてレビューさせ、まとめて 1 つの
 // ギャラリーブロックとして挿入する。
-import sortImages from './PhotoGalleryOrdering';
+import readImageUploadResponse, { ImageUploadTooLargeError } from './ImageUploadResponse.js';
+import sortImages from './PhotoGalleryOrdering.js';
 
 class PhotoGalleryPicker {
   constructor(editor) {
@@ -67,7 +68,9 @@ class PhotoGalleryPicker {
         image.alt = image.title;
         this.images.push(image);
       } catch (error) {
-        this.setStatus(`失敗しました: ${file.name} (${error.message})`);
+        this.setStatus(error instanceof ImageUploadTooLargeError
+          ? error.message
+          : `${file.name}のアップロードに失敗しました（${error.message}）。`);
         return;
       }
     }
@@ -85,11 +88,7 @@ class PhotoGalleryPicker {
       method: 'POST',
       body: formData
     });
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.message || 'Upload failed');
-    }
-    return data;
+    return readImageUploadResponse(response, file);
   }
 
   open() {

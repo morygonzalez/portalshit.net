@@ -1,3 +1,5 @@
+import readImageUploadResponse, { ImageUploadTooLargeError } from './ImageUploadResponse.js';
+
 class FileUploader {
   constructor(editor) {
     this.editor = editor;
@@ -107,14 +109,21 @@ class FileUploader {
         await this.upload(file, needLineBreak);
       } catch (error) {
         if (status) {
-          status.textContent = `アップロードに失敗しました: ${file.name}`;
+          status.textContent = error instanceof ImageUploadTooLargeError
+            ? error.message
+            : `アップロードに失敗しました（${file.name}）。`;
         }
         return;
       }
     }
     if (status) {
-      status.textContent = `${images.length}枚アップロードしました`;
-      setTimeout(() => { status.textContent = ''; }, 3000);
+      const message = `${images.length}枚アップロードしました`;
+      status.textContent = message;
+      setTimeout(() => {
+        if (status.textContent === message) {
+          status.textContent = '';
+        }
+      }, 3000);
     }
   };
 
@@ -135,10 +144,7 @@ class FileUploader {
         method: 'POST',
         body: ajaxData
       });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || 'Upload failed');
-      }
+      const data = await readImageUploadResponse(response, file);
       console.log(data.message);
       editor.classList.add('is-success');
       if (textarea) {
