@@ -193,7 +193,7 @@ const init = node => {
     pswpModule: () => import('photoswipe')
   });
   const captionPlugin = new PhotoSwipeDynamicCaption(lightbox, {
-    type: 'aside',
+    type: 'auto',
   });
   lightbox.init();
 }

@@ -52,7 +52,7 @@
   }
 }
 
-.pswp__dynamic-caption--aside, .pswp__dynamic-caption--mobile {
+.pswp__dynamic-caption--aside, .pswp__dynamic-caption--mobile, .pswp__dynamic-caption--below {
   text-align: left;
   font-size: .85em;
   line-height: 1.2em;
@@ -83,9 +83,13 @@
 
 .pswp__dynamic-caption--aside {
   margin-top: 0 !important;
-  margin-left: 1.5em;
+  margin-left: 1em;
   position: fixed !important;
   right: 30px !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
+}
+
+.pswp__dynamic-caption--below {
+  margin: auto;
 }
