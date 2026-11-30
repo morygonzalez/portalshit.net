@@ -29,6 +29,24 @@
     }
   }
 
+  @media screen and (min-width: 641px) and (max-width: 1279px) and (orientation: portrait) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+
+    .pswp-gallery__item {
+      margin: 0;
+
+      &.cover {
+        grid-column: 1 / -1;
+      }
+
+      &:not(.cover) img {
+        width: 100%;
+      }
+    }
+  }
+
   @media screen and (max-width: 640px) {
     // 親要素の本文余白に依存せず、ギャラリーをビューポート幅にする。
     width: 100vw;
