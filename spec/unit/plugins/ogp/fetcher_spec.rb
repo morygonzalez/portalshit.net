@@ -10,14 +10,13 @@ RSpec.describe Lokka::OGP::Fetcher do
   let(:fetcher) { described_class.new(external_url) }
   let(:cache_dir) { Lokka::OGP::Element::CACHE_DIR }
   let(:cache_path) { File.join(cache_dir, fetcher.element.uname) }
-  let(:lock_path) { "#{cache_path}.lock" }
+  let(:lock_path) { fetcher.send(:lock_path) }
   let(:failed_refresh_path) { "#{cache_path}.failed" }
 
   before { FileUtils.mkdir_p(cache_dir) }
 
   after do
     File.delete(cache_path) if File.exist?(cache_path)
-    File.delete(lock_path) if File.exist?(lock_path)
     File.delete(failed_refresh_path) if File.exist?(failed_refresh_path)
   end
 
@@ -35,6 +34,7 @@ RSpec.describe Lokka::OGP::Fetcher do
 
     it 'does not block on a held lock and falls back to the existing cache' do
       File.write(cache_path, '<div class="ogp">cached</div>')
+      File.utime(100.days.ago.to_time, 100.days.ago.to_time, cache_path)
       lock_file = File.open(lock_path, File::RDWR | File::CREAT, 0o644)
       lock_file.flock(File::LOCK_EX)
 
@@ -100,6 +100,28 @@ RSpec.describe Lokka::OGP::Fetcher do
       expect(fetcher.element).to receive(:create).and_return(true)
       expect(fetcher.fetch).to be true
       expect(File).not_to exist(failed_refresh_path)
+    end
+  end
+
+  describe 'lock buckets' do
+    it 'uses a stable lock from a bounded set for each URL' do
+      paths = 200.times.map do |i|
+        described_class.new(+"https://example.com/#{i}").send(:lock_path)
+      end
+      expect(paths.uniq.size).to be <= described_class::LOCK_BUCKETS
+      expect(paths).to all(match(%r{/ogp-bucket-\d{2}\.lock\z}))
+      expect(described_class.new(external_url.dup).send(:lock_path)).to eq(lock_path)
+    end
+
+    it 'does not wait when another URL holds the same bucket' do
+      other = (0..500).lazy.map {|i| described_class.new(+"https://example.com/collision-#{i}") }.
+        find {|candidate| candidate.send(:lock_path) == lock_path }
+      expect(other).not_to be_nil
+      File.open(lock_path, File::RDWR | File::CREAT, 0o644) do |lock|
+        lock.flock(File::LOCK_EX)
+        expect(other.element).not_to receive(:create)
+        expect(Timeout.timeout(2) { other.fetch }).to be_falsey
+      end
     end
   end
 

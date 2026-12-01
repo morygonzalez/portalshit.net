@@ -8,6 +8,7 @@ module Lokka
       FAILED_REFRESH_RETRY_INTERVAL = 1.hour
       REFRESH_QUEUE_LIMIT = 100
       REFRESH_WORKERS = 3
+      LOCK_BUCKETS = 64
 
       # Puma の各プロセス内でキューを共有し、アクセス集中時もスレッド数と
       # 待機件数を制限する。キューが満杯なら次のアクセスで再試行する。
@@ -78,10 +79,10 @@ module Lokka
           return File.exist?(cache_path)
         end
 
-        # 同じ URL が同時に表示された場合、各リクエストが外部サイトへ OGP を
-        # 取りに行くのを防ぐ。ロック取得後にキャッシュを再確認する。
+        # 固定数のロックを共有し、ロックファイルの数を制限する。
+        # 異なる URL が同じロックを使う場合も待たず、次のアクセスで再試行する。
         FileUtils.mkdir_p(Element::CACHE_DIR)
-        File.open("#{cache_path}.lock", File::RDWR | File::CREAT, 0o644) do |lock|
+        File.open(lock_path, File::RDWR | File::CREAT, 0o644) do |lock|
           # 他スレッドが取得中なら待たない。ロック待ちは下の Timeout の外側
           # なので、待つと Puma のスレッドが上限なく詰まる。既存のキャッシュが
           # あればそれで済ませ、なければ今回は諦める。
@@ -154,6 +155,11 @@ module Lokka
 
       def cache_path
         File.join(Element::CACHE_DIR, element.uname)
+      end
+
+      def lock_path
+        bucket = element.uname.to_i(16) % LOCK_BUCKETS
+        File.join(Element::CACHE_DIR, format('ogp-bucket-%02d.lock', bucket))
       end
 
       def failed_refresh_path
