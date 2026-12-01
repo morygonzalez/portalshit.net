@@ -6,6 +6,53 @@ module Lokka
   module OGP
     class Fetcher
       FAILED_REFRESH_RETRY_INTERVAL = 1.hour
+      REFRESH_QUEUE_LIMIT = 100
+      REFRESH_WORKERS = 3
+
+      # Puma の各プロセス内でキューを共有し、アクセス集中時もスレッド数と
+      # 待機件数を制限する。キューが満杯なら次のアクセスで再試行する。
+      @refresh_mutex = Mutex.new
+      @refresh_pid = nil
+
+      class << self
+        def schedule_refresh(url)
+          @refresh_mutex.synchronize do
+            start_refresh_workers if @refresh_pid != Process.pid
+            return if @refresh_pending[url]
+
+            @refresh_pending[url] = true
+            begin
+              @refresh_queue.push(url, true)
+            rescue ThreadError
+              @refresh_pending.delete(url)
+            end
+          end
+        end
+
+        private
+
+        def start_refresh_workers
+          @refresh_pid = Process.pid
+          @refresh_queue = SizedQueue.new(REFRESH_QUEUE_LIMIT)
+          @refresh_pending = {}
+          queue = @refresh_queue
+          pending = @refresh_pending
+          REFRESH_WORKERS.times do
+            Thread.new do
+              loop do
+                url = queue.pop
+                begin
+                  new(url).fetch
+                rescue StandardError => e
+                  warn "[lokka-ogp] background refresh failed: #{e.class}: #{e.message}"
+                ensure
+                  @refresh_mutex.synchronize { pending.delete(url) }
+                end
+              end
+            end
+          end
+        end
+      end
 
       attr_reader :url
 
@@ -44,7 +91,13 @@ module Lokka
 
           # 外部サイトへの複数回の逐次リクエストが積み重なって Puma のスレッドを
           # 長時間占有しないよう、取得処理全体に上限時間を設ける。
-          refreshed = Timeout.timeout(8) { element.create }
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          begin
+            refreshed = Timeout.timeout(8) { element.create }
+          ensure
+            elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+            puts "[lokka-ogp] external fetch duration=#{format('%.3f', elapsed)}s success=#{!!refreshed}"
+          end
           if refreshed
             clear_failed_refresh
             true
@@ -73,6 +126,14 @@ module Lokka
       end
 
       def cached_html
+        begin
+          html = File.read(cache_path)
+          self.class.schedule_refresh(url) unless element.exist? || retry_deferred?
+          return html
+        rescue Errno::ENOENT
+          # 削除処理と重なった場合は未キャッシュとして取得する。
+        end
+
         begin
           return nil unless fetch
         rescue StandardError

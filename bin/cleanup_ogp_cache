@@ -1,9 +1,7 @@
 #!/bin/bash
 # OGP キャッシュ (tmp/ogp) の掃除。
 #
-# Element#exist? は 1 か月より古いキャッシュを無効とみなすので、それより古い
-# ファイルは残しておいても二度と使われない。第三者がユニークな URL を投げ続けて
-# キャッシュファイルを無限に増やす攻撃に対する保険でもある。
+# 更新に失敗した場合も古いカードを使えるよう、更新期限とは別に保存する。
 set -eu
 
 readonly APP_DIR="$(dirname "$0")/.."
@@ -14,12 +12,12 @@ if [ ! -d "${CACHE_DIR}" ]; then
 fi
 
 # カード HTML 本体。ファイル名は URL の MD5 なので拡張子で除外する。
-find "${CACHE_DIR}" -type f ! -name '*.lock' ! -name 'ogp-*.tmp' -mtime +30 -delete
+find -H "${CACHE_DIR}" -type f ! -name '*.lock' ! -name '*.failed' ! -name 'ogp-*.tmp' -mtime +365 -delete
 
-# 中身は空だが、対応するキャッシュが消えた後のロックも一緒に片付ける。
-find "${CACHE_DIR}" -type f -name '*.lock' -mtime +30 -delete
+# 使用中のロックファイルを削除すると別のロックが作られ得るため残す。
+find -H "${CACHE_DIR}" -type f -name '*.failed' -mtime +30 -delete
 
 # 取得中にプロセスが落ちて取り残された Tempfile。
-find "${CACHE_DIR}" -type f -name 'ogp-*.tmp' -mtime +1 -delete
+find -H "${CACHE_DIR}" -type f -name 'ogp-*.tmp' -mtime +1 -delete
 
 exit 0

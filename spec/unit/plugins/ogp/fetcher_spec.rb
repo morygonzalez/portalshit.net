@@ -75,7 +75,7 @@ RSpec.describe Lokka::OGP::Fetcher do
 
     it 'backs off after a failed stale-cache refresh' do
       File.write(cache_path, '<div class="ogp">stale</div>')
-      File.utime(2.months.ago.to_time, 2.months.ago.to_time, cache_path)
+      File.utime(100.days.ago.to_time, 100.days.ago.to_time, cache_path)
       FileUtils.touch(failed_refresh_path)
 
       expect(fetcher.element).not_to receive(:create)
@@ -84,16 +84,16 @@ RSpec.describe Lokka::OGP::Fetcher do
 
     it 'marks a failed refresh and serves the stale cache' do
       File.write(cache_path, '<div class="ogp">stale</div>')
-      File.utime(2.months.ago.to_time, 2.months.ago.to_time, cache_path)
+      File.utime(100.days.ago.to_time, 100.days.ago.to_time, cache_path)
       allow(fetcher.element).to receive(:create).and_raise(Timeout::Error)
 
-      expect(fetcher.cached_html).to eq('<div class="ogp">stale</div>')
+      expect { fetcher.fetch }.to raise_error(Timeout::Error)
       expect(File).to exist(failed_refresh_path)
     end
 
     it 'retries after the failed-refresh backoff expires' do
       File.write(cache_path, '<div class="ogp">stale</div>')
-      File.utime(2.months.ago.to_time, 2.months.ago.to_time, cache_path)
+      File.utime(100.days.ago.to_time, 100.days.ago.to_time, cache_path)
       FileUtils.touch(failed_refresh_path)
       File.utime(2.hours.ago.to_time, 2.hours.ago.to_time, failed_refresh_path)
 
@@ -129,6 +129,22 @@ RSpec.describe Lokka::OGP::Fetcher do
   end
 
   describe '#cached_html' do
+    it 'returns stale content immediately and schedules a refresh' do
+      File.write(cache_path, '<div class="ogp">stale</div>')
+      File.utime(100.days.ago.to_time, 100.days.ago.to_time, cache_path)
+      expect(described_class).to receive(:schedule_refresh).with(external_url)
+      expect(fetcher).not_to receive(:fetch)
+      expect(fetcher.cached_html).to eq('<div class="ogp">stale</div>')
+    end
+
+    it 'does not schedule a refresh during the failure backoff' do
+      File.write(cache_path, 'stale')
+      File.utime(100.days.ago.to_time, 100.days.ago.to_time, cache_path)
+      FileUtils.touch(failed_refresh_path)
+      expect(described_class).not_to receive(:schedule_refresh)
+      expect(fetcher.cached_html).to eq('stale')
+    end
+
     it 'returns nil when nothing is cached and fetch fails' do
       allow(fetcher).to receive(:fetch).and_return(false)
       expect(fetcher.cached_html).to be_nil

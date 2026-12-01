@@ -60,7 +60,9 @@ module Lokka
       end
 
       def exist?
-        File.exist?(cache_path) && test('M', File.open(cache_path)) > 1.month.ago
+        File.exist?(cache_path) && File.mtime(cache_path) > 90.days.ago
+      rescue Errno::ENOENT
+        false
       end
 
       def create
