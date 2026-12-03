@@ -9,6 +9,7 @@ process_access_ranking() {
 
   echo "Processing Access Ranking ($period)"
   filter_logs "$period" "200" \
+    | exclude_ranking_ips \
     | awk -f "$(dirname "$0")/lib/access_ranking.awk" \
     | sort -nr \
     | awk 'NR<=100' \

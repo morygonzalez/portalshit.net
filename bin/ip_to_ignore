@@ -1,0 +1,5 @@
+#!/bin/bash
+
+source "$(dirname "$0")/lib/common.sh"
+
+filter_logs all '[0-9]{3}' | run_ranking_ips count

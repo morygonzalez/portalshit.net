@@ -5,10 +5,10 @@ Cloudflare の設定を確認するまでは、既存の IP 単位の制限を�
 Cloudflare Free のレート制限ルール数には限りがあり、チャットと通常ページの
 制限を現在と同じ条件で再現できるとは限らない。
 
-## 本番 Nginx の変更
+## Cloudflare 移行時の Nginx 変更（履歴）
 
-Cloudflare 側の防御設定と、直接アクセスの扱いを決めた後に適用する。
-実際のファイルをバックアップし、内容を確認してから次を編集する。
+以下は移行時に行った変更の記録。Puma 向けの IP 制限を復活させる場合は
+「Puma 向けの IP レート制限」の手順を使う。
 
 - `/etc/nginx/sites-available/portalshit.conf` の `if ($blocked_ips) { return 444; }` を削除する。
 - 同ファイルの `limit_req zone=puma_flood`、`limit_req zone=chat_messages`、
@@ -34,4 +34,76 @@ Cloudflare 側の防御設定と、直接アクセスの扱いを決めた後に
 - 記事、管理画面、Atom、imageproxy、チャットのストリーミングを確認する。
 - 通常ページとチャットの制限が期待どおりに働くこと、正常な利用が遮断されないことを確認する。
 - CDN のキャッシュや遮断により、Nginx のログ集計には届かないリクエストがある。
-  IP 復元を設定しない場合、残るアクセスログの IP は Cloudflare 側の IP になる。
+  IP 復元を設定しない場合、Cloudflare 経由の行の `remote_addr` は Cloudflare 側の IP になる。
+
+## Puma 向けの IP レート制限
+
+`location @puma` で、送信元 IP ごとの平均を毎秒3件に制限する。短時間の超過は
+`burst=12 delay=6` で最大2秒待たせ、バースト枠を超えたリクエストには 429 を返す。
+この経路には動的な記事や検索が含まれる。静的ファイル、Atom、imageproxy、
+チャットなどの専用 location にもそれぞれの処理があるため、この制限は `@puma` に置く。
+
+1. `/etc/nginx/conf.d/puma_rate_limit.conf`、`/etc/nginx/sites-available/portalshit.conf`、
+   `/etc/nginx/conf.d/log_format.conf` を退避する。
+2. リポジトリのルートから、Cloudflare の IP 範囲を Nginx の2種類の設定に変換する。
+   生成したファイルと設定例を root 所有で配置する。
+
+   ```sh
+   config_dir=$(mktemp -d)
+   awk 'NF && $1 !~ /^#/ {print "set_real_ip_from " $1 ";"}' bin/conf/cloudflare_ips.txt \
+     > "$config_dir/portalshit-cloudflare-realip.conf"
+   awk 'NF && $1 !~ /^#/ {print $1 " 1;"}' bin/conf/cloudflare_ips.txt \
+     > "$config_dir/portalshit-cloudflare-geo.conf"
+   sudo install -o root -g root -m 0644 "$config_dir"/portalshit-cloudflare-*.conf /etc/nginx/snippets/
+   sudo install -o root -g root -m 0644 config/nginx-puma-rate-limit.conf.example \
+     /etc/nginx/conf.d/puma_rate_limit.conf
+   rm -r "$config_dir"
+   ```
+
+3. `portalshit.net` の HTTPS `server` に次の2行を追加する。直接接続では接続元 IP を
+   使う。Cloudflare を経由して実 IP を復元できなかった場合は、この IP 制限の対象から外れる。
+
+   ```nginx
+   include /etc/nginx/snippets/portalshit-cloudflare-realip.conf;
+   real_ip_header CF-Connecting-IP;
+   ```
+
+4. 同じ `server` の `location @puma` に `limit_req zone=puma_flood burst=12 delay=6;` を
+   追加する。既存の `limit_req zone=crawler_rate_limit burst=8;` と
+   `limit_req_status 429;` は同じ location に置く。
+5. `log_format.conf` の LTSV で `'remote_addr:$remote_addr\t'` を
+   `'remote_addr:$realip_remote_addr\t'` に差し替える。ランキングとの互換性のため
+   `forwardedfor` と各フィールドの順序を維持する。`cache_status` から始まる末尾を
+   次の2行にして、制限に使った IP と制限結果を記録する。
+
+   ```nginx
+   'cache_status:$upstream_cache_status\t'
+   'client_ip:$remote_addr\tlimit_req_status:$limit_req_status';
+   ```
+
+6. `sudo nginx -t` が成功したら `sudo systemctl reload nginx` を実行する。
+   Cloudflare 経由のキャッシュされていないページを開き、LTSV の `remote_addr` が
+   Cloudflare 側の IP、`client_ip` がアクセス元の IP になっていることを確認する。
+   直接接続では2つの値が同じになる。反映後は Nginx のログで 429 の件数と
+   `limit_req_status` を確認し、拒否したゾーンはエラーログで確認する。
+
+切り戻す場合は、手順1で退避した3ファイルを復元し、`nginx -t` の成功後にリロードする。
+
+## ランキングの IP 除外
+
+本番の `/var/www/deploys/portalshit/shared/ignore_ips.txt` に、除外したい IPv4 または
+IPv6 を 1 行に 1 件ずつ記載する。空行と `#` 以降のコメントを使用できる。
+ファイルはアプリユーザーが読み取れる権限で作成し、所有者のみに読み書きを許可する
+（`0600`）。手動実行時は環境変数 `IGNORE_IPS` に空白またはカンマ区切りで追加の IP を指定できる。
+次回のランキング集計から、記事アクセスと検索キーワードに反映される。
+
+不審な送信元を調べるときは、本番で `bin/ip_to_ignore` を実行する。Nginx のログから、
+既存の User-Agent、リファラー、パスの除外条件を通ったリクエストを IP ごとに数え、
+上位 200 件を標準出力に表示する。除外する IP を選び、上記のファイルへ追記する。
+
+LTSV の `remote_addr` が Cloudflare の公開 IP 範囲に含まれる場合は、
+`forwardedfor`（`$http_x_forwarded_for`）の末尾の IP を利用する。直接接続には
+`remote_addr` を使い、送信元を特定できない行はランキングに残す。Cloudflare の
+[公開 IP 範囲](https://www.cloudflare.com/ips/)が変更された場合は、
+`bin/conf/cloudflare_ips.txt` を更新し、Puma 向けの手順2で Nginx 用の2ファイルも再生成する。
+`nginx -t` の成功後にリロードする。

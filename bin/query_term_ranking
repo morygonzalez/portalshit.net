@@ -11,8 +11,9 @@ process_query_term_ranking() {
   echo "Processing Query Term Ranking ($target)"
   find "${LOG_DIR}" -name "access.log*" \
     | xargs zcat -f \
+    | awk -F '\t' 'index($5, "query=")' \
+    | exclude_ranking_ips \
     | cut -f5 \
-    | grep 'query=' \
     | sed -r "s/request_uri:.+?query=|&page=.|'//g" \
     | grep -vP "(^-$|\.cn|alert|ORDER%20BY%201|nvOpzp|\(|\)|\.\.\/|%3d|%27|unhex)" \
     | tr -s "\n" | tr '[:upper:]' '[:lower:]' \

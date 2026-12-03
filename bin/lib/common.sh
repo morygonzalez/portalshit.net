@@ -5,6 +5,7 @@ readonly APP_DIR='/var/www/app/portalshit'
 readonly LOG_DIR=$(realpath "${APP_DIR}/log")
 readonly LOG_AGGREGATION_DIR="${APP_DIR}/public/log-aggregation"
 readonly CONFIG_DIR="${APP_DIR}/bin/conf"
+readonly RANKING_IPS_SCRIPT="$(dirname "${BASH_SOURCE[0]}")/ranking_ips.rb"
 readonly UA_TO_IGNORE=$(cat "${CONFIG_DIR}/ua_to_ignore.txt" 2>/dev/null || echo "")
 readonly REFERER_TO_IGNORE=$(cat "${CONFIG_DIR}/referer_to_ignore.txt" 2>/dev/null || echo "")
 readonly REQUEST_PATH_TO_IGNORE=$(cat "${CONFIG_DIR}/request_path_to_ignore.txt" 2>/dev/null || echo "")
@@ -13,6 +14,20 @@ readonly REQUEST_PATH_TO_IGNORE=$(cat "${CONFIG_DIR}/request_path_to_ignore.txt"
 mkdir -p "${LOG_AGGREGATION_DIR}"
 
 # 共通処理関数
+run_ranking_ips() {
+  local rbenv_bin
+  rbenv_bin=$(type -P rbenv) || rbenv_bin="${HOME}/.rbenv/bin/rbenv"
+  if [ -x "${rbenv_bin}" ]; then
+    RBENV_DIR="${APP_DIR}" "${rbenv_bin}" exec ruby "${RANKING_IPS_SCRIPT}" "$@"
+  else
+    ruby "${RANKING_IPS_SCRIPT}" "$@"
+  fi
+}
+
+exclude_ranking_ips() {
+  run_ranking_ips exclude "${LOG_DIR%/*}/ignore_ips.txt"
+}
+
 filter_logs() {
   local period=${1:-"*"}
   local status=${2:-"*"}

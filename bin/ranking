@@ -1,22 +1,19 @@
 #!/bin/bash
 
-APP_DIR='/var/www/app/portalshit'
-UA_TO_IGNORE=`cat ${APP_DIR}/bin/conf/ua_to_ignore.txt`
-REFERER_TO_IGNORE=`cat ${APP_DIR}/bin/conf/referer_to_ignore.txt`
-REQUEST_PATH_TO_IGNORE=`cat ${APP_DIR}/bin/conf/request_path_to_ignore.txt`
-LOG_AGGREGATION_DIR="${APP_DIR}/public/log-aggregation"
+source "$(dirname "$0")/lib/common.sh"
 
 function access_ranking() {
   target_date=$1
   echo "Access Ranking ${target_date}"
   find ${APP_DIR}/log/access.log* \
     | xargs zcat -f \
-    | grep -viP ${UA_TO_IGNORE} \
-    | grep -viP ${REFERER_TO_IGNORE} \
+    | grep -viP "${UA_TO_IGNORE}" \
+    | grep -viP "${REFERER_TO_IGNORE}" \
     | grep "time:${target_date}" \
     | grep 'status:200' \
+    | exclude_ranking_ips \
     | cut -f5 | sed -e 's/request_uri://' \
-    | grep -vP ${REQUEST_PATH_TO_IGNORE} \
+    | grep -vP "${REQUEST_PATH_TO_IGNORE}" \
     | awk -v input_format=paths -f "$(dirname "$0")/lib/access_ranking.awk" \
     | sort -nr | head -100 \
     | tee ${LOG_AGGREGATION_DIR}/access-ranking-${target_date}.txt

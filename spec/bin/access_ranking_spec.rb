@@ -65,6 +65,7 @@ describe 'Article access ranking' do
       File.write(File.join(directory, 'lib/common.sh'), <<~SHELL)
         LOG_AGGREGATION_DIR="#{directory}"
         filter_logs() { cat "#{directory}/logs"; }
+        exclude_ranking_ips() { cat; }
       SHELL
       other_articles = (1..105).map { |i| "/2026/10/03/article-#{i}" }
       queries = (1..250).map { |i| "#{article}?tracking=#{i}" }

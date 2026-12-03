@@ -1,0 +1,23 @@
+# http コンテキスト。反映手順は cloudflare-migration.md を参照。
+
+geo $realip_remote_addr $puma_cloudflare_peer {
+    default 0;
+    include /etc/nginx/snippets/portalshit-cloudflare-geo.conf;
+}
+
+# Cloudflare からの接続で実 IP を復元できなかった場合は空のキーにする。
+# 同じエッジを通る利用者を 1 IP として扱うのを防ぐ。
+map "$puma_cloudflare_peer|$realip_remote_addr|$remote_addr" $puma_rate_limit_key {
+    ~^1[|](?P<puma_edge_addr>[^|]+)[|](?P=puma_edge_addr)$ "";
+    default $binary_remote_addr;
+}
+
+limit_req_zone $puma_rate_limit_key zone=puma_flood:10m rate=3r/s;
+
+# portalshit.net の HTTPS server に追加する。
+# include /etc/nginx/snippets/portalshit-cloudflare-realip.conf;
+# real_ip_header CF-Connecting-IP;
+
+# location @puma に、既存の crawler_rate_limit と並べて追加する。
+# limit_req zone=puma_flood burst=12 delay=6;
+# limit_req_status 429;
