@@ -1,5 +1,29 @@
 #!/bin/bash
 
+set -o pipefail
+
 source "$(dirname "$0")/lib/common.sh"
 
-filter_logs all '[0-9]{3}' | run_ranking_ips count
+count_ips() {
+  filter_logs all '[0-9]{3}' | run_ranking_ips count
+}
+
+if [ "$#" -eq 0 ]; then
+  count_ips
+elif [ "$#" -eq 1 ] && [ "$1" = "--update" ]; then
+  if [ ! -d "${LOG_DIR}" ]; then
+    echo "Could not locate access logs." >&2
+    exit 1
+  fi
+
+  output="${LOG_DIR%/*}/ignore_ips.auto.txt"
+  temporary=$(mktemp "${output}.XXXXXX") || exit 1
+  trap 'rm -f -- "${temporary}"' EXIT
+  if ! count_ips | awk '{ print $2 }' > "${temporary}" || ! mv -fT -- "${temporary}" "${output}"; then
+    echo "Could not update ${output}." >&2
+    exit 1
+  fi
+else
+  echo "Usage: $0 [--update]" >&2
+  exit 1
+fi

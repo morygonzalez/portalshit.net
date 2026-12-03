@@ -26,12 +26,12 @@ module RankingIPs
     nil
   end
 
-  def ignored_ips(path)
+  def ignored_ips(paths)
     values = ENV.fetch('IGNORE_IPS', '').split(/[\s,]+/).reject(&:empty?)
-    begin
+    paths.each do |path|
       values.concat(config_lines(path))
     rescue Errno::ENOENT
-      # The private file is optional.
+      # The private files are optional.
     rescue SystemCallError => e
       warn "Could not read ranking ignore IPs: #{e}"
     end
@@ -53,8 +53,8 @@ module RankingIPs
     parse_address(forwarded&.rpartition(',')&.last&.strip)
   end
 
-  def exclude(path)
-    ignored = ignored_ips(path)
+  def exclude(paths)
+    ignored = ignored_ips(paths)
     return IO.copy_stream($stdin, $stdout) if ignored.empty?
 
     networks = cloudflare_networks
@@ -81,11 +81,11 @@ if $PROGRAM_NAME == __FILE__
   $stdin.binmode
   $stdout.binmode
   case ARGV
-  in ['exclude', path]
-    RankingIPs.exclude(path)
+  in ['exclude', path, *other_paths]
+    RankingIPs.exclude([path, *other_paths])
   in ['count']
     RankingIPs.count
   else
-    abort "Usage: #{$PROGRAM_NAME} {exclude IGNORE_FILE|count}"
+    abort "Usage: #{$PROGRAM_NAME} {exclude IGNORE_FILE [IGNORE_FILE ...]|count}"
   end
 end

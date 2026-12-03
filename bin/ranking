@@ -5,8 +5,7 @@ source "$(dirname "$0")/lib/common.sh"
 function access_ranking() {
   target_date=$1
   echo "Access Ranking ${target_date}"
-  find ${APP_DIR}/log/access.log* \
-    | xargs zcat -f \
+  read_access_logs \
     | grep -viP "${UA_TO_IGNORE}" \
     | grep -viP "${REFERER_TO_IGNORE}" \
     | grep "time:${target_date}" \

@@ -25,19 +25,31 @@ run_ranking_ips() {
 }
 
 exclude_ranking_ips() {
-  run_ranking_ips exclude "${LOG_DIR%/*}/ignore_ips.txt"
+  run_ranking_ips exclude "${LOG_DIR%/*}/ignore_ips.txt" "${LOG_DIR%/*}/ignore_ips.auto.txt"
+}
+
+read_access_logs() {
+  find "${LOG_DIR}" -name "access.log*" -print0 | xargs -0 -r zcat -f
+}
+
+# grep の「該当なし」は集計エラーとして扱わない。
+grep_log() {
+  local result=0
+  grep "$@" || result=$?
+  if [ "$result" -ne 1 ]; then
+    return "$result"
+  fi
 }
 
 filter_logs() {
   local period=${1:-"*"}
   local status=${2:-"*"}
 
-  find "${LOG_DIR}" -name "access.log*" \
-    | xargs zcat -f \
-    | grep -P "status:${status}" \
-    | grep -viP "${UA_TO_IGNORE}" \
-    | grep -viP "${REFERER_TO_IGNORE}" \
-    | grep -vP "request_uri:${REQUEST_PATH_TO_IGNORE}" \
+  read_access_logs \
+    | grep_log -P "status:${status}" \
+    | grep_log -viP "${UA_TO_IGNORE}" \
+    | grep_log -viP "${REFERER_TO_IGNORE}" \
+    | grep_log -vP "request_uri:${REQUEST_PATH_TO_IGNORE}" \
     | filter_by_date "${period}"
 }
 
@@ -59,7 +71,7 @@ filter_by_date() {
   esac
 
   if [[ "$filter_date" == "*" || "$filter_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
-    grep "time:${filter_date}"
+    grep_log "time:${filter_date}"
   else
     echo "Invalid date format: ${filter_date}" >&2
     return 1

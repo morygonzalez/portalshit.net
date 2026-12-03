@@ -9,8 +9,7 @@ process_query_term_ranking() {
   [ "${target}" = all ] || return 1
 
   echo "Processing Query Term Ranking ($target)"
-  find "${LOG_DIR}" -name "access.log*" \
-    | xargs zcat -f \
+  read_access_logs \
     | awk -F '\t' 'index($5, "query=")' \
     | exclude_ranking_ips \
     | cut -f5 \

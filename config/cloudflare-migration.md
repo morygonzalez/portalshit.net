@@ -91,15 +91,18 @@ Cloudflare Free のレート制限ルール数には限りがあり、チャッ�
 
 ## ランキングの IP 除外
 
-本番の `/var/www/deploys/portalshit/shared/ignore_ips.txt` に、除外したい IPv4 または
-IPv6 を 1 行に 1 件ずつ記載する。空行と `#` 以降のコメントを使用できる。
-ファイルはアプリユーザーが読み取れる権限で作成し、所有者のみに読み書きを許可する
-（`0600`）。手動実行時は環境変数 `IGNORE_IPS` に空白またはカンマ区切りで追加の IP を指定できる。
-次回のランキング集計から、記事アクセスと検索キーワードに反映される。
+毎日 00:06 の `bin/daily_stats_all` で、Nginx のアクセスログから送信元 IP ごとの
+リクエスト件数を数える。既存の User-Agent、リファラー、パスの除外条件を通った
+リクエストを対象とし、上位200件の IP で
+`/var/www/deploys/portalshit/shared/ignore_ips.auto.txt` を更新する。
+初回の生成や臨時の更新は、本番のアプリユーザーで `bin/ip_to_ignore --update` を実行する。
+集計に失敗した場合は前回のリストを使う。`bin/ip_to_ignore` は件数と IP を標準出力に表示する。
 
-不審な送信元を調べるときは、本番で `bin/ip_to_ignore` を実行する。Nginx のログから、
-既存の User-Agent、リファラー、パスの除外条件を通ったリクエストを IP ごとに数え、
-上位 200 件を標準出力に表示する。除外する IP を選び、上記のファイルへ追記する。
+自宅の回線など、件数にかかわらず除外したい IP は
+`/var/www/deploys/portalshit/shared/ignore_ips.txt` に IPv4 または IPv6 を1行に1件ずつ
+登録できる。空行と `#` 以降のコメントを使用できる。ファイルの所有者はアプリユーザー、
+権限は `0600` とする。手動実行時は `IGNORE_IPS` にも空白またはカンマ区切りで指定できる。
+記事アクセスと検索キーワードのランキングは、次回の集計から自動・手動の両方のリストを使う。
 
 LTSV の `remote_addr` が Cloudflare の公開 IP 範囲に含まれる場合は、
 `forwardedfor`（`$http_x_forwarded_for`）の末尾の IP を利用する。直接接続には

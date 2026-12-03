@@ -51,6 +51,20 @@ describe 'Ranking IP exclusions' do
     end
   end
 
+  it 'combines automatic and manual lists with temporary environment exclusions' do
+    Dir.mktmpdir do |directory|
+      manual = File.join(directory, 'ignore_ips.txt')
+      automatic = File.join(directory, 'ignore_ips.auto.txt')
+      File.write(manual, "2001:db8::1\n")
+      File.write(automatic, "203.0.113.10\n")
+      kept = log('203.0.113.100', '-')
+      input = log('2001:db8::1', '-') + log('104.16.0.10', '203.0.113.10') +
+              log('198.51.100.19', '-') + kept
+
+      expect(run_filter('exclude', manual, automatic, input: input, ignored: '198.51.100.19')).to eq(kept)
+    end
+  end
+
   it 'counts a client across direct connections and Cloudflare, skipping unresolved rows' do
     input = [
       log('203.0.113.10', '-'),
