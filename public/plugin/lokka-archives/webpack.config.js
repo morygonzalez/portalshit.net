@@ -16,6 +16,13 @@ module.exports = {
     maxEntrypointSize: 512000,
     maxAssetSize: 512000
   },
+  resolve: {
+    alias: {
+      // Hoisted dependencies must share the archive workspace's React runtime.
+      react: path.dirname(require.resolve('react/package.json')),
+      'react-dom': path.dirname(require.resolve('react-dom/package.json')),
+    },
+  },
   module: {
     rules: [
       {
@@ -25,7 +32,7 @@ module.exports = {
           loader: 'babel-loader',
           options: {
             presets: [
-              ['@babel/preset-react', { runtime: 'classic' }],
+              ['@babel/preset-react', { development: false }],
               '@babel/preset-env'
             ],
             plugins: [['babel-plugin-polyfill-corejs3', { method: 'usage-global', version: require('core-js/package.json').version }], '@emotion']

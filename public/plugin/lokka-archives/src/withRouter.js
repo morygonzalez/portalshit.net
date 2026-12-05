@@ -1,5 +1,5 @@
 import React, { Component }  from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 function withRouter(Component) {
   function ComponentWithRouterProp(props) {
