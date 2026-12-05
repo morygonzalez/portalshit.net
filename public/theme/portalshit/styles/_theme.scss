@@ -32,6 +32,7 @@ html.light-mode {
     z-index: -1;
     pointer-events: none;
     background: url(images/background.jpg) center top / auto 100vh no-repeat;
+    background-image: image-set(url("https://portalshit.net/imageproxy/avif/https://portalshit.net/theme/portalshit/images/background.jpg") type("image/avif"), url(images/background.jpg));
   }
 
   body {
@@ -67,7 +68,7 @@ html.light-mode {
       text-shadow: none;
     }
 
-    @include gradient-background(var(--header-bg-dark));
+    @include gradient-background(var(--header-bg-dark), var(--header-bg-dark-avif));
 
     #header-inner #header-bottom #header-bg-description {
       color: #fff;
@@ -130,7 +131,7 @@ html.light-mode {
   }
 
   #header {
-    @include gradient-background(var(--header-bg-light));
+    @include gradient-background(var(--header-bg-light), var(--header-bg-light-avif));
   }
 
   #header #header-inner #header-bottom {

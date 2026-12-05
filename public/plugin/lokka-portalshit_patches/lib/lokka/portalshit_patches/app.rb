@@ -15,10 +15,13 @@ module Lokka
           name = CGI.escapeURIComponent(image.fetch('name'))
           [mode, "https://resources.portalshit.net/theme-images/header-bg-#{mode}-#{name}.jpg"]
         end
+        avif_urls = image_urls.transform_values { |url| ImageProxy.avif_url(url) }
         {
-          style: image_urls.map { |mode, url| "--header-bg-#{mode}: url(#{url})" }.join('; '),
-          'data-bg-dark-url': image_urls.fetch(:dark),
-          'data-bg-light-url': image_urls.fetch(:light),
+          style: image_urls.flat_map { |mode, url|
+            ["--header-bg-#{mode}: url(#{url})", "--header-bg-#{mode}-avif: url(#{avif_urls.fetch(mode)})"]
+          }.join('; '),
+          'data-bg-dark-url': avif_urls.fetch(:dark),
+          'data-bg-light-url': avif_urls.fetch(:light),
           'data-bg-dark-image': "dark-#{dark_image['name']}",
           'data-bg-dark-description': dark_image['description'],
           'data-bg-dark-coord': dark_image['coord'],

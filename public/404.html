@@ -15,6 +15,7 @@
     a:visited { color: #a3a3a2; }
     a:hover { color: #f60; }
     #header { background: linear-gradient(to top, rgba(33,33,33,.8), transparent, transparent), url('https://resources.portalshit.net/theme-images/header-bg-light-jizou.jpg') top center / cover; }
+    #header { background-image: linear-gradient(to top, rgba(33,33,33,.8), transparent, transparent), image-set(url('/imageproxy/avif/https://resources.portalshit.net/theme-images/header-bg-light-jizou.jpg') type('image/avif'), url('https://resources.portalshit.net/theme-images/header-bg-light-jizou.jpg')); }
     #header-inner { width: 90%; max-width: 1280px; min-height: 350px; margin: auto; }
     #header-title { margin: 0; font: bold 3em/62px "Helvetica Neue", Arial, Helvetica, sans-serif; text-shadow: 1px 1px 2px #212121; }
     #header-title a { color: #e8ecef; }
@@ -46,7 +47,9 @@
     #footer a:hover { color: #f60; }
     @media (prefers-color-scheme: dark) {
       #header { background-image: linear-gradient(to top, rgba(33,33,33,.8), transparent, transparent), url('/theme/portalshit/images/header-bg.jpeg'); }
+      #header { background-image: linear-gradient(to top, rgba(33,33,33,.8), transparent, transparent), image-set(url('/imageproxy/avif/https://portalshit.net/theme/portalshit/images/header-bg.jpeg') type('image/avif'), url('/theme/portalshit/images/header-bg.jpeg')); }
       body { background: #000 url('/theme/portalshit/images/background.jpg') center / cover fixed; color: #e8ecef; }
+      body { background-image: image-set(url('/imageproxy/avif/https://portalshit.net/theme/portalshit/images/background.jpg') type('image/avif'), url('/theme/portalshit/images/background.jpg')); }
       #content { background: rgba(33,33,33,.85); }
     }
     @media (max-width: 640px) {
@@ -101,7 +104,7 @@
       <section class="about">
         <h3>このサイトについて</h3>
         <ul>
-          <li class="about"><img src="https://portalshit.net/imageproxy/24/https://portalshit.net/theme/portalshit/ogp_image.png" width="24" alt=""> <a href="/about">このサイトについて</a></li>
+          <li class="about"><picture><source type="image/avif" srcset="/imageproxy/24,avif/https://portalshit.net/theme/portalshit/ogp_image.png"><img src="https://portalshit.net/imageproxy/24/https://portalshit.net/theme/portalshit/ogp_image.png" width="24" alt=""></picture> <a href="/about">このサイトについて</a></li>
           <li class="profile"><img src="https://1.gravatar.com/avatar/aca7b71389633fab164383ed343f080f?size=128" width="24" alt=""> <a href="/morygonzalez">著者について</a></li>
         </ul>
       </section>

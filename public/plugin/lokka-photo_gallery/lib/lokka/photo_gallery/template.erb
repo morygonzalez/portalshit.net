@@ -3,7 +3,15 @@
 <%- all_items.each do |item, is_cover| -%>
   <div class="pswp-gallery__item<%= ' cover' if is_cover %>">
     <a href="<%= h item[:url] %>" data-pswp-width="<%= h item[:width] %>" data-pswp-height="<%= h item[:height] %>" data-taken-at="<%= h item[:taken_at] %>">
-      <img src="<%= h image_src(item, cover: is_cover) %>" alt="<%= h item[:alt] %>">
+      <%- src = image_src(item, cover: is_cover) -%>
+      <%- if avif_src = ImageProxy.avif_url(src) -%>
+      <picture>
+        <source type="image/avif" srcset="<%= h avif_src %>">
+        <img src="<%= h src %>" alt="<%= h item[:alt] %>">
+      </picture>
+      <%- else -%>
+      <img src="<%= h src %>" alt="<%= h item[:alt] %>">
+      <%- end -%>
     </a>
     <ul class="pswp-caption-content">
       <li class="title"><%= h item[:title] %></li>

@@ -208,11 +208,13 @@ module Lokka
             halt 404, { error: 'entry not found' }.to_json if local.nil?
 
             cache_control :public, max_age: 2_592_000
+            image = local.image_url
             {
               url: url,
               title: local.title,
               description: local.description,
-              image: local.image_url,
+              image: image,
+              image_avif: ImageProxy.avif_url(image),
               host: local.host
             }.to_json
           else
@@ -242,6 +244,7 @@ module Lokka
               title: title.to_s,
               description: description.to_s,
               image: image.to_s,
+              image_avif: ImageProxy.avif_url(image),
               host: host.presence || parsed.host.to_s
             }.to_json
           end

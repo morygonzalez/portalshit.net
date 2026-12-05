@@ -1,5 +1,16 @@
 module Lokka
   module Helpers
+    def avif_source(srcset, **attributes)
+      avif = ImageProxy.avif_srcset(srcset)
+      avif ? tag(:source, type: 'image/avif', srcset: avif, **attributes) : ''.html_safe
+    end
+
+    def avif_picture(src, **attributes)
+      source = avif_source(attributes.fetch(:srcset, src), **attributes.slice(:sizes))
+      image = image_tag(src, attributes)
+      source.empty? ? image : content_tag(:picture, source + image)
+    end
+
     def sorted_categories
       @categories ||= Category.find(
         Category.joins(:entries).where(entries: Post.published).

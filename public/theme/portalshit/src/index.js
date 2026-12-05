@@ -62,8 +62,16 @@ const observeImages = node => {
 
   if ('IntersectionObserver' in window) {
     for (let image of lazyImages) {
+      if (image.parentElement.tagName === 'PICTURE') {
+        // Let the browser select and lazy-load the source together with its fallback.
+        if (!image.hasAttribute('loading') && image !== lazyImages[0]) image.loading = 'lazy';
+        if (image.complete) checkImageSize(image);
+        else image.addEventListener('load', () => checkImageSize(image), { once: true });
+        continue;
+      }
       const src = image.src;
       image.dataset.src = src;
+      lazyImageObserver.observe(image);
       if (lazyImages.indexOf(image) === 0) {
         const promise = new Promise(resolve => resolve(image));
         promise.then(checkImageSize).catch(setTimeout(checkImageSize, 100))
@@ -71,10 +79,6 @@ const observeImages = node => {
       }
       image.src = "";
     };
-
-    lazyImages.forEach(lazyImage => {
-      lazyImageObserver.observe(lazyImage);
-    });
   } else {
     // Possibly fall back to a more compatible method here
   }

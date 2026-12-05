@@ -7,7 +7,7 @@
     %meta{ name: 'color-scheme', content: scheme }
     - %w[light dark].each do |mode|
       - next unless scheme == mode || scheme == 'light dark'
-      - preload = { rel: 'preload', as: 'image', href: header_bg.fetch(:"data-bg-#{mode}-url") }
+      - preload = { rel: 'preload', as: 'image', type: 'image/avif', href: header_bg.fetch(:"data-bg-#{mode}-url") }
       - preload[:media] = "(prefers-color-scheme: #{mode})" if scheme == 'light dark'
       %link{preload}
     - if @robots
@@ -126,7 +126,7 @@
           %h3= t('about')
           %ul
             %li.about
-              = image_tag 'https://portalshit.net/imageproxy/24/https://portalshit.net/theme/portalshit/ogp_image.png', width: 24
+              = avif_picture 'https://portalshit.net/imageproxy/24/https://portalshit.net/theme/portalshit/ogp_image.png', width: 24
               = link_to t('about'), '/about'
             %li.profile
               = image_tag '//1.gravatar.com/avatar/aca7b71389633fab164383ed343f080f?size=128', width: 24

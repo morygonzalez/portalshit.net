@@ -79,7 +79,7 @@ class Entry
       # cover_image は記事一覧や前後記事でも呼ばれる。body は lokka-ogp により
       # 外部 URL の取得を伴うため、画像 URL の抽出には変換前の本文を使う。
       doc = Nokogiri::HTML.fragment(long_body)
-      doc.css('img:root, figure:root > img, p:root > video, p:root img, .pswp-gallery__item > a > img').filter_map {|item|
+      doc.css('img:root, figure:root > img, p:root > video, p:root img, .pswp-gallery__item > a img').filter_map {|item|
         src = case item.name
               when "img"   then item.attributes["src"].value
               when "video" then item.attributes["poster"]&.value

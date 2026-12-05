@@ -132,8 +132,12 @@
   hyphens: auto;
 }
 
-@mixin gradient-background($image-url) {
-  background-image: linear-gradient(to top, rgba(33,33,33,0.50), transparent, transparent), $image-url;
+@mixin gradient-background($image-url, $avif-url) {
+  $gradient: linear-gradient(to top, rgba(33,33,33,0.50), transparent, transparent);
+  background-image: $gradient, $image-url;
+  @supports (background-image: image-set(url("") type("image/avif"))) {
+    background-image: $gradient, image-set($avif-url type("image/avif"), $image-url);
+  }
 }
 
 @mixin article-title {
