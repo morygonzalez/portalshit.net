@@ -1,7 +1,6 @@
 import React, { Component }  from 'react'
 import Moment from 'react-moment'
-import { Link } from 'react-router-dom'
-import { render } from 'react-dom'
+import { Link } from 'react-router'
 import 'moment/locale/ja'
 import { css } from '@emotion/react'
 import MoonLoader from 'react-spinners/MoonLoader'
