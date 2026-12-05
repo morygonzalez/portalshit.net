@@ -47,13 +47,10 @@
   - **デプロイ時**: MeCab ユーザー辞書（`userdic.dic`）をイメージからコピー（`deploy:compile_userdic` タスク）
   - **cron**: 検索インデックス更新・類似記事更新などのバッチ処理（`bin/run_update_search_index` 等）
 - プロダクションではホスト側の `.env`、`database.yml`、アプリコード等を `-v` でマウントして実行するため、イメージ自体にシークレットを含める必要はない
-- CI（CircleCI）でもこのイメージをベースに使用
+- CircleCI は Dockerfile の `ci` ステージを使う。CI 用イメージには Ruby、Bundler、ネイティブ拡張のビルドに必要なツールを含め、アプリの gem は各ジョブでチェックアウトした `Gemfile.lock` に従ってインストールする。
+- CI 用イメージを更新するときは `docker buildx build --platform linux/amd64 --target ci --tag morygonzalez/portalshit:ci-ruby-4.0.10 --push .` を実行し、`.circleci/config.yml` で指定するタグを先に公開する。アプリの gem 更新だけなら CI 用イメージの再ビルドは不要。
 
-### Gemfile.docker
-
-- `Gemfile.docker` は `bin/docker_gemfile` が各 `Gemfile`（ルート・プラグイン・テーマ）を連結して生成するファイル。手で編集しない
-- `.githooks/pre-commit` が、`Gemfile` をステージしたコミット時に自動で再生成し同じコミットに含める
-- フックを有効化するにはクローンごとに一度だけ実行: `git config core.hooksPath .githooks`
+- 本番用イメージはルートとプラグインの `Gemfile` を使い、`Gemfile.lock` を固定して gem をインストールする。
 
 ## cron
 

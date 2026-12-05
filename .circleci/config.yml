@@ -3,12 +3,16 @@ jobs:
   build:
     working_directory: ~/app
     docker:
-      - image: morygonzalez/portalshit:ruby-4.0.10
+      - image: morygonzalez/portalshit:ci-ruby-4.0.10
         auth:
           username: $DOCKERHUB_USERNAME
           password: $DOCKERHUB_PASSWORD
         environment:
           RAILS_ENV: test
+          BUNDLE_FROZEN: "true"
+          BUNDLE_PATH: vendor/bundle
+          # MySQL の型マッピングを検証するテストが mysql2 を使う。
+          BUNDLE_WITHOUT: postgresql
     steps:
       - checkout
       - run:
@@ -24,13 +28,19 @@ jobs:
             export PATH="/tmp/portalshit-node/bin:$PATH"
             npm ci
             npm run build:theme
+      - restore_cache:
+          keys:
+            - 'v1-bundle-{{ arch }}-{{ checksum "Dockerfile" }}-{{ checksum "Gemfile.lock" }}'
       - run:
           name: Bundle install
           command: |
             ruby -v
-            bundle config set path /usr/local/bundle
-            bundle config set without 'mysql postgresql'
             bundle install -j1
+            rm -rf vendor/bundle/ruby/*/gems/tantiny-*/target
+      - save_cache:
+          key: 'v1-bundle-{{ arch }}-{{ checksum "Dockerfile" }}-{{ checksum "Gemfile.lock" }}'
+          paths:
+            - vendor/bundle
       - run:
           name: Generate MeCab userdic
           command: |

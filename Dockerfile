@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1.29
 
 # ============================================================
-# Stage 1: builder — ビルド専用ステージ
+# Stage 1: ci — CI と gem のビルドに共通の環境
 # ============================================================
-FROM ruby:4.0.10-slim AS builder
+FROM ruby:4.0.10-slim AS ci
 
 RUN mkdir -p /app
 WORKDIR /app
@@ -44,22 +44,28 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     # 掃除
     && rm -rf /var/lib/apt/lists/* /root/mecab-ipadic-neologd /root/extension-functions.c
 
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libimage-exiftool-perl \
+    && rm -rf /var/lib/apt/lists/* \
+    && gem install bundler:4.0.20
+
+# ============================================================
+# Stage 2: builder — 本番イメージ用の gem をビルド
+# ============================================================
+FROM ci AS builder
+
 ENV BUNDLE_PATH=/usr/local/bundle \
     BUNDLE_BIN=/usr/local/bundle/bin \
     PATH="/usr/local/bundle/bin:${PATH}"
 
-COPY Gemfile.docker /app/Gemfile
-COPY Gemfile.lock /app/
+COPY Gemfile Gemfile.lock ./
+COPY --parents public/plugin/lokka-*/Gemfile ./
 
-RUN bash -lc 'gem install bundler:4.0.20 && \
-              bundle config set path /usr/local/bundle && \
-              bundle config set without postgresql && \
-              cd /app && bundle install -j4' \
+RUN BUNDLE_FROZEN=true BUNDLE_WITHOUT=postgresql bundle install -j4 \
     && rm -rf /usr/local/bundle/ruby/*/gems/tantiny-*/target \
               /usr/local/bundle/ruby/*/cache
 
 # ============================================================
-# Stage 2: runtime — 実行用ステージ
+# Stage 3: runtime — 実行用ステージ
 # ============================================================
 FROM ruby:4.0.10-slim AS runtime
 
@@ -67,6 +73,7 @@ ENV TZ=Asia/Tokyo
 ENV MECAB_PATH=/usr/lib/x86_64-linux-gnu/libmecab.so.2
 ENV BUNDLE_PATH=/usr/local/bundle \
     BUNDLE_BIN=/usr/local/bundle/bin \
+    BUNDLE_WITHOUT=postgresql \
     PATH="/usr/local/bundle/bin:${PATH}"
 
 # ランタイムに必要なパッケージのみインストール
@@ -92,7 +99,6 @@ COPY --from=builder /usr/local/lib/libsqlitefunctions.so /usr/local/lib/libsqlit
 
 WORKDIR /app
 COPY . /app
-COPY Gemfile.docker /app/Gemfile
 RUN mkdir -p log
 
 ENV HOME=/app
