@@ -19,7 +19,7 @@ ExecStartPre=-/usr/bin/docker rm -f imageproxy
 # Dockerfile.imageproxy でビルドした modules ブランチのイメージを digest に固定する。
 # 永続キャッシュは容量上限を設定できる nginx 側で行う。公開プロキシに無制限の
 # ディスクキャッシュを持たせると、第三者にディスクを埋められるため使用しない。
-ExecStart=/usr/bin/docker run --name imageproxy -p 127.0.0.1:8080:8080 docker.io/morygonzalez/portalshit-imageproxy@sha256:0b649cec9dd29a8cfc266400eb2259cc7c10dba143b87e5c57c274123ea4966b -addr 0.0.0.0:8080 -userAgent portalshit.net-imageproxy/1.0
+ExecStart=/usr/bin/docker run --name imageproxy -p 127.0.0.1:8080:8080 docker.io/morygonzalez/portalshit-imageproxy@sha256:0b649cec9dd29a8cfc266400eb2259cc7c10dba143b87e5c57c274123ea4966b -addr 0.0.0.0:8080 -userAgent portalshit.net-imageproxy/1.0 -baseURL https://resources.portalshit.net/
 ExecStop=/usr/bin/docker stop imageproxy
 
 SyslogIdentifier=imageproxy
