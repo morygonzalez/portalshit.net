@@ -2,8 +2,7 @@ require 'date'
 
 module Lokka
   module PhotoGallery
-    RESOURCE_BASE_URL   = 'https://resources.portalshit.net'.freeze
-    IMAGEPROXY_BASE_URL = 'https://portalshit.net/imageproxy'.freeze
+    RESOURCE_BASE_URL   = ImageProxy::RESOURCE_BASE_URL.delete_suffix('/').freeze
     IMAGE_EXTENSIONS    = %w[jpg jpeg png gif].freeze
     THUMBNAIL_SIZE      = '259x388'.freeze
     COVER_SIZE          = '1280x'.freeze

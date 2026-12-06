@@ -28,7 +28,7 @@
         %meta{ content: @entry.user.name, itemprop: :name }
       %div{ itemprop: :image, itemscope: true, itemtype: 'https://schema.org/ImageObject' }
         - if @entry.images.present?
-          %meta{ itemprop: :url, content: "https://portalshit.net/imageproxy/350x/#{@entry.images.first}" }
+          %meta{ itemprop: :url, content: Lokka::ImageProxy.url(@entry.images.first, '350x') }
         - else
           %meta{ itemprop: :url, content: 'https://portalshit.net/imageproxy/350x/https://portalshit.net/theme/portalshit/ogp_image.png' }
         %meta{ itemprop: :width, content: 350 }

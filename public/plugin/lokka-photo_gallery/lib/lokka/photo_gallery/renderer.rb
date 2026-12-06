@@ -31,11 +31,7 @@ module Lokka
       end
 
       def image_src(item, cover: false)
-        if cover
-          "#{IMAGEPROXY_BASE_URL}/#{COVER_SIZE}/#{item[:url]}"
-        else
-          "#{IMAGEPROXY_BASE_URL}/#{THUMBNAIL_SIZE}/#{item[:url]}"
-        end
+        ImageProxy.url(item[:url], cover ? COVER_SIZE : THUMBNAIL_SIZE)
       end
 
       def h(value)

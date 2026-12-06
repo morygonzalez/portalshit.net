@@ -60,7 +60,7 @@ describe 'photo_gallery:render' do
     File.write(File.join(@folder, 'metadata.json'), metadata)
 
     expect { Rake::Task['photo_gallery:render'].invoke(@folder) }.
-      to output(/imageproxy\/259x388\/https:\/\/resources\.portalshit\.net\/1\.jpg/).to_stdout
+      to output(/imageproxy\/259x388\/1\.jpg/).to_stdout
     expect(File.read(File.join(@folder, 'metadata.json'))).to eq(metadata)
   end
 

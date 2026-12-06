@@ -15,15 +15,15 @@
         %meta{ content: '128', itemprop: :height }
       %meta{ content: 'morygonzalez', itemprop: :name }
     %div{ itemprop: :image, itemscope: true, itemtype: 'https://schema.org/ImageObject' }
-      %meta{ itemprop: :url, content: "https://portalshit.net/imageproxy/350x/#{post.cover_image}" }
+      %meta{ itemprop: :url, content: Lokka::ImageProxy.url(post.cover_image, '350x') }
       %meta{ itemprop: :width, content: 350 }
       %meta{ itemprop: :height, content: 255 }
   .content
     .image
       - if post.images.present?
-        - small_srcset = "https://portalshit.net/imageproxy/400x400,fit/#{post.cover_image} 1x, https://portalshit.net/imageproxy/800x800,fit/#{post.cover_image} 2x"
-        - mobile_srcset = "https://portalshit.net/imageproxy/640x640,fit/#{post.cover_image} 1x, https://portalshit.net/imageproxy/1000x1000,fit/#{post.cover_image} 1.5625x"
-        - desktop_src = "https://portalshit.net/imageproxy/1000x1000,fit/#{post.cover_image}"
+        - small_srcset = "#{Lokka::ImageProxy.url(post.cover_image, '400x400,fit')} 1x, #{Lokka::ImageProxy.url(post.cover_image, '800x800,fit')} 2x"
+        - mobile_srcset = "#{Lokka::ImageProxy.url(post.cover_image, '640x640,fit')} 1x, #{Lokka::ImageProxy.url(post.cover_image, '1000x1000,fit')} 1.5625x"
+        - desktop_src = Lokka::ImageProxy.url(post.cover_image, '1000x1000,fit')
         %a{ href: post.link }
           %picture
             = avif_source small_srcset, media: '(max-width: 400px)'
@@ -33,7 +33,7 @@
             = avif_source desktop_src
             = image_tag desktop_src
       - else
-        = link_to avif_picture("https://portalshit.net/imageproxy/330/#{post.cover_image}", srcset: "https://portalshit.net/imageproxy/330/#{post.cover_image} 1x, https://portalshit.net/imageproxy/660/#{post.cover_image} 2x", class: 'default'), post.link
+        = link_to avif_picture(Lokka::ImageProxy.url(post.cover_image, '330'), srcset: "#{Lokka::ImageProxy.url(post.cover_image, '330')} 1x, #{Lokka::ImageProxy.url(post.cover_image, '660')} 2x", class: 'default'), post.link
     .summary
       .body{ itemprop: 'articleBody' }
         = post.summary_or_description

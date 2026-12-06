@@ -105,7 +105,7 @@ module Lokka
           alt: exif[:title],
           taken_at: exif[:taken_at],
           url: url,
-          thumb_url: "#{IMAGEPROXY_BASE_URL}/#{THUMBNAIL_SIZE}/#{url}",
+          thumb_url: ImageProxy.url(url, THUMBNAIL_SIZE),
           camera: exif[:camera],
           lens: exif[:lens],
           f_number: exif[:f_number],

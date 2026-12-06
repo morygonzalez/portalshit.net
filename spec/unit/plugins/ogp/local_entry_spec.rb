@@ -108,7 +108,7 @@ RSpec.describe Lokka::OGP::LocalEntry do
       )
       nested_local = described_class.new(entry, 'https://portalshit.net/welcome-lokka')
       expect(nested_local.image_url).to eq(
-        'https://portalshit.net/imageproxy/200/https://resources.portalshit.net/photo.jpg'
+        'https://portalshit.net/imageproxy/200/photo.jpg'
       )
     end
 

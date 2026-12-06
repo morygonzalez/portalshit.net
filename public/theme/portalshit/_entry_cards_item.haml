@@ -15,23 +15,23 @@
         %meta{ content: '128', itemprop: :height }
       %meta{ content: 'morygonzalez', itemprop: :name }
     %div{ itemprop: :image, itemscope: true, itemtype: 'https://schema.org/ImageObject' }
-      %meta{ itemprop: :url, content: "https://portalshit.net/imageproxy/350x/#{post.cover_image}" }
+      %meta{ itemprop: :url, content: Lokka::ImageProxy.url(post.cover_image, '350x') }
       %meta{ itemprop: :width, content: 350 }
       %meta{ itemprop: :height, content: 255 }
   .content
     .image
       - if post.images.present?
-        - mobile_srcset = "https://portalshit.net/imageproxy/100x100/#{post.cover_image} 100w, https://portalshit.net/imageproxy/200x200/#{post.cover_image} 200w, https://portalshit.net/imageproxy/300x300/#{post.cover_image} 300w"
-        - desktop_srcset = "https://portalshit.net/imageproxy/400x300/#{post.cover_image} 400w, https://portalshit.net/imageproxy/800x600/#{post.cover_image} 800w, https://portalshit.net/imageproxy/1200x900/#{post.cover_image} 1200w"
+        - mobile_srcset = "#{Lokka::ImageProxy.url(post.cover_image, '100x100')} 100w, #{Lokka::ImageProxy.url(post.cover_image, '200x200')} 200w, #{Lokka::ImageProxy.url(post.cover_image, '300x300')} 300w"
+        - desktop_srcset = "#{Lokka::ImageProxy.url(post.cover_image, '400x300')} 400w, #{Lokka::ImageProxy.url(post.cover_image, '800x600')} 800w, #{Lokka::ImageProxy.url(post.cover_image, '1200x900')} 1200w"
         - desktop_sizes = '(max-width: 1279px) calc(45vw - 2rem), 400px'
         %a{ href: post.link }
           %picture
             = avif_source mobile_srcset, media: '(max-width: 640px)', sizes: '100px'
             %source{ media: '(max-width: 640px)', sizes: '100px', srcset: mobile_srcset }
             = avif_source desktop_srcset, sizes: desktop_sizes
-            = image_tag "https://portalshit.net/imageproxy/400x300/#{post.cover_image}", srcset: desktop_srcset, sizes: desktop_sizes
+            = image_tag Lokka::ImageProxy.url(post.cover_image, '400x300'), srcset: desktop_srcset, sizes: desktop_sizes
       - else
-        = link_to avif_picture("https://portalshit.net/imageproxy/300/#{post.cover_image}", srcset: "https://portalshit.net/imageproxy/300/#{post.cover_image} 1x, https://portalshit.net/imageproxy/600/#{post.cover_image} 2x", class: 'default'), post.link
+        = link_to avif_picture(Lokka::ImageProxy.url(post.cover_image, '300'), srcset: "#{Lokka::ImageProxy.url(post.cover_image, '300')} 1x, #{Lokka::ImageProxy.url(post.cover_image, '600')} 2x", class: 'default'), post.link
 
     .body{ itemprop: 'articleBody' }
       = post.summary_or_description

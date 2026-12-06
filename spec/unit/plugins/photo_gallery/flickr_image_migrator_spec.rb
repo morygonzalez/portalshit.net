@@ -57,7 +57,7 @@ RSpec.describe Lokka::PhotoGallery::FlickrImageMigrator do
     expect(photo[:local_path]).to eq(path)
     expect(photo[:resource_url]).to match(%r{\Ahttps://resources\.portalshit\.net/[0-9a-f]{32}\.jpg\z})
     expect(photo[:target_url]).to eq(
-      "https://portalshit.net/imageproxy/1680x1000,fit/#{photo[:resource_url]}"
+      "https://portalshit.net/imageproxy/1680x1000,fit/#{photo[:target_key]}"
     )
   end
 
@@ -111,7 +111,7 @@ RSpec.describe Lokka::PhotoGallery::FlickrImageMigrator do
     result = migrator.apply!(plan, uploader: uploader, strip_gps: false)
 
     expect(result).to eq(uploaded_photos: 1, removed_photos: 0, updated_entries: 1)
-    expect(entry.raw_body.scan('https://resources.portalshit.net/').count).to eq(2)
+    expect(entry.raw_body.scan('https://portalshit.net/imageproxy/1680x1000,fit/').count).to eq(2)
     expect(entry.raw_body).not_to include('staticflickr', 'flickr.com/photos/')
   end
 
@@ -166,7 +166,7 @@ RSpec.describe Lokka::PhotoGallery::FlickrImageMigrator do
     migrator.apply!(plan, uploader: uploader, strip_gps: false)
 
     expect(plan[:markup_cleanup_entry_count]).to eq(1)
-    expect(removable_entry.raw_body).to include('https://resources.portalshit.net/')
+    expect(removable_entry.raw_body).to include('https://portalshit.net/imageproxy/1680x1000,fit/')
     expect(removable_entry.raw_body).not_to include(
       '35230487880', 'flickr.com/photos/', 'data-flickr-embed', 'data-footer', '<script'
     )
@@ -249,7 +249,7 @@ RSpec.describe Lokka::PhotoGallery::FlickrImageMigrator do
 
   it 'wraps direct URLs from an existing manifest without nesting proxy URLs' do
     resource_url = 'https://resources.portalshit.net/0123456789abcdef0123456789abcdef.jpg'
-    display_url = "https://portalshit.net/imageproxy/1680x1000,fit/#{resource_url}"
+    display_url = 'https://portalshit.net/imageproxy/1680x1000,fit/0123456789abcdef0123456789abcdef.jpg'
     migrated_entry = FlickrImageMigratorEntry.new(
       17,
       'Direct and already proxied images',

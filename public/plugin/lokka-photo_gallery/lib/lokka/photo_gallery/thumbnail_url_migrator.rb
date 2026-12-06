@@ -8,8 +8,8 @@ module Lokka
     # thumbnail size was increased.  update_columns deliberately preserves the
     # published and updated timestamps of the entries.
     class ThumbnailUrlMigrator
-      OLD_URL_PREFIX = "#{IMAGEPROXY_BASE_URL}/115/#{RESOURCE_BASE_URL}/".freeze
-      NEW_URL_PREFIX = "#{IMAGEPROXY_BASE_URL}/#{THUMBNAIL_SIZE}/#{RESOURCE_BASE_URL}/".freeze
+      OLD_URL_PREFIX = "#{ImageProxy::BASE_URL}115/#{RESOURCE_BASE_URL}/".freeze
+      OLD_IMAGE_URL = /#{Regexp.escape(OLD_URL_PREFIX)}[^\s"'<>]+/
 
       def initialize(entries:)
         @entries = entries
@@ -21,7 +21,7 @@ module Lokka
         Entry.transaction do
           @entries.each do |entry|
             original_body = entry.raw_body.to_s
-            rewritten = original_body.gsub(OLD_URL_PREFIX, NEW_URL_PREFIX)
+            rewritten = original_body.gsub(OLD_IMAGE_URL) { |url| ImageProxy.url(url, THUMBNAIL_SIZE) }
             next if rewritten == original_body
 
             entry.update_columns(body: rewritten)

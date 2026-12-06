@@ -19,7 +19,7 @@ RSpec.describe Lokka::PhotoGallery::ThumbnailUrlMigrator do
 
     expect(updated_entries).to eq(1)
     expect(entry.raw_body).to include(
-      'https://portalshit.net/imageproxy/259x388/https://resources.portalshit.net/photo.jpg'
+      'https://portalshit.net/imageproxy/259x388/photo.jpg'
     )
     expect(untouched_entry.raw_body).to eq('<img src="https://example.test/photo.jpg">')
   end

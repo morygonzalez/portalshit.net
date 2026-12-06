@@ -56,7 +56,7 @@ module Lokka
 
       exclude_regexp = /(githubusercontent|=\d|token=\w+)/
       if image_str.start_with?('http') && !image_str.match?(exclude_regexp)
-        "https://portalshit.net/imageproxy/200/#{image_str}"
+        ImageProxy.url(image_str, '200')
       else
         image_str
       end

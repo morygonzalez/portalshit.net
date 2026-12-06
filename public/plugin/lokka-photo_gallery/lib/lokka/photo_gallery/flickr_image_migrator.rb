@@ -22,7 +22,7 @@ module Lokka
       RESOURCE_IMAGE_URL_PATTERN = %r{
         https://(?:
           resources\.portalshit\.net/|
-          portalshit\.net/imageproxy/[^/"']+/https://resources\.portalshit\.net/
+          portalshit\.net/imageproxy/[^/"']+/(?:https://resources\.portalshit\.net/|(?![a-z][a-z\d+.-]*:|/))
         )
         [^"']+
       }ix
@@ -274,7 +274,7 @@ module Lokka
       end
 
       def display_url(resource_url)
-        "#{IMAGEPROXY_BASE_URL}/#{DISPLAY_SIZE}/#{resource_url}"
+        ImageProxy.url(resource_url, DISPLAY_SIZE)
       end
 
       def upload(photo, uploader, strip_gps:)
