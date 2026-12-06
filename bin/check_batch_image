@@ -1,0 +1,12 @@
+#!/bin/bash
+set -e
+
+source "$(dirname -- "$0")/batch_container"
+
+docker run "${BATCH_DOCKER_OPTIONS[@]}" -i -e BUNDLE_FROZEN=true "$1" \
+  bash -ec 'bundle check; bundle exec ruby -r ./init' <<'RUBY'
+ActiveRecord::Base.connection_pool.with_connection do |connection|
+  abort 'Unexpected result from SELECT 1' unless connection.select_value('SELECT 1') == 1
+  puts 'SELECT 1 succeeded'
+end
+RUBY

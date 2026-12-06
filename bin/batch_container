@@ -1,0 +1,27 @@
+#!/bin/bash
+
+# Resolve current once so the mounted code and image belong to the same release.
+RELEASE_PATH="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+DEPLOY_PATH="$(cd -- "$RELEASE_PATH/../.." && pwd -P)"
+ENV_FILE="$DEPLOY_PATH/shared/.env"
+
+BATCH_IMAGE=morygonzalez/portalshit:ruby-4.0.10
+if [ -f "$RELEASE_PATH/.batch-image" ]; then
+  IFS= read -r BATCH_IMAGE < "$RELEASE_PATH/.batch-image"
+fi
+
+BATCH_DOCKER_OPTIONS=(
+  --rm
+  --pull=never
+  --memory=384m
+  --user "$(id -u):$(id -g)"
+  --add-host=host.docker.internal:host-gateway
+  -e RACK_ENV=production
+  -e BUNDLE_WITHOUT=development:test:postgresql
+  -e RUBYOPT=-EUTF-8
+  -v "$RELEASE_PATH:/app"
+  -v "$DEPLOY_PATH/shared/db/database.docker.yml:/app/db/database.yml"
+  -v "$DEPLOY_PATH/shared/tmp/index:/app/tmp/index"
+  -v "$ENV_FILE:/app/.env"
+  --workdir /app
+)

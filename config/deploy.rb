@@ -1,6 +1,8 @@
 # config valid only for Capistrano 3.1
 # lock '3.13.0'
 
+require 'stringio'
+
 set :default_env, { 'RUBYOPT' => '--encoding=UTF-8' }
 
 set :application, 'portalshit'
@@ -55,6 +57,9 @@ append :linked_dirs,
 
 set :bundle_without, %w{test postgresql sqlite batch}.join(' ')
 
+set :batch_image_repository, 'morygonzalez/portalshit'
+set :batch_image, "#{fetch(:batch_image_repository)}:ruby-4.0.10"
+
 set :puma_conf, '/var/www/app/portalshit/config/puma.rb'
 set :user, 'app'
 set :puma_systemctl_user, fetch(:user)
@@ -67,13 +72,34 @@ set :puma_access_log, '/var/www/app/portalshit/log/puma_access.log'
 set :puma_error_log, '/var/www/app/portalshit/log/puma_error.log'
 
 namespace :deploy do
-  desc 'Copy compiled MeCab userdic from Docker image'
-  task :compile_userdic do
+  desc 'Pull and verify the batch image for the new release'
+  task :prepare_batch_image do
+    digest = ENV['BATCH_IMAGE_DIGEST']
+    next if digest.nil?
+    abort 'BATCH_IMAGE_DIGEST must be a sha256:<64 lowercase hex digits> digest' unless /\Asha256:[0-9a-f]{64}\z/.match?(digest)
+
+    image = "#{fetch(:batch_image_repository)}@#{digest}"
     on roles(:app) do
+      execute :docker, 'pull', '--platform', 'linux/amd64', image
+    end
+    invoke 'deploy:compile_userdic', image
+
+    on roles(:app) do
+      execute :bash, release_path.join('bin/check_batch_image'), image
+      upload! StringIO.new("#{image}\n"), release_path.join('.batch-image').to_s
+    end
+  end
+  after :updated, :prepare_batch_image
+
+  desc 'Copy compiled MeCab userdic from Docker image'
+  task :compile_userdic, [:image] do |_, args|
+    on roles(:app) do
+      next if args[:image].nil? && test(:test, '-f', release_path.join('.batch-image'))
+
       within release_path do
         execute :docker, 'run', '--rm',
           '-v', "#{release_path}/lib/tokenizer:/work",
-          'morygonzalez/portalshit:ruby-4.0.10',
+          args[:image] || fetch(:batch_image),
           'cp', '/app/lib/tokenizer/userdic.dic', '/work/userdic.dic'
       end
     end

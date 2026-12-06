@@ -1,20 +1,8 @@
 #!/bin/bash
 set -e
 
-DEPLOY_PATH=/var/www/deploys/portalshit
+source "$(dirname -- "$0")/batch_container"
 FORCE=${1:-false}
 
-docker run --rm \
-  --memory=384m \
-  --user "$(id -u):$(id -g)" \
-  --add-host=host.docker.internal:host-gateway \
-  -e RACK_ENV=production \
-  -e BUNDLE_WITHOUT=development:test:postgresql \
-  -e RUBYOPT="-EUTF-8" \
-  -v "$DEPLOY_PATH/current:/app" \
-  -v "$DEPLOY_PATH/shared/db/database.docker.yml:/app/db/database.yml" \
-  -v "$DEPLOY_PATH/shared/tmp/index:/app/tmp/index" \
-  -v "$DEPLOY_PATH/shared/.env:/app/.env" \
-  --workdir /app \
-  morygonzalez/portalshit:ruby-4.0.10 \
+docker run "${BATCH_DOCKER_OPTIONS[@]}" "$BATCH_IMAGE" \
   bundle exec rake "create_search_index[$FORCE]"

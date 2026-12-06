@@ -1,8 +1,7 @@
 #!/bin/bash
 set -e
 
-DEPLOY_PATH=/var/www/deploys/portalshit
-ENV_FILE="$DEPLOY_PATH/shared/.env"
+source "$(dirname -- "$0")/batch_container"
 
 # Source .env on the host so Dify credentials can be passed explicitly to Docker.
 # Without this, the container relies on dotenv loading inside the rake task,
@@ -16,13 +15,7 @@ set -a; [ -f "$ENV_FILE" ] && source "$ENV_FILE"; set +a
 CURRENT_YEAR="$(TZ=Asia/Tokyo date +%Y)"
 PREVIOUS_YEAR="$((CURRENT_YEAR - 1))"
 
-docker run --rm \
-  --memory=384m \
-  --user "$(id -u):$(id -g)" \
-  --add-host=host.docker.internal:host-gateway \
-  -e RACK_ENV=production \
-  -e BUNDLE_WITHOUT=development:test:postgresql \
-  -e RUBYOPT="-EUTF-8" \
+docker run "${BATCH_DOCKER_OPTIONS[@]}" \
   -e DATASET_ID \
   -e DATASET_API_KEY \
   -e DIFY_API_BASE \
@@ -31,10 +24,5 @@ docker run --rm \
   -e COUNT_ID \
   -e METADATA_ID_PERIOD \
   -e METADATA_ID_COUNT \
-  -v "$DEPLOY_PATH/current:/app" \
-  -v "$DEPLOY_PATH/shared/db/database.docker.yml:/app/db/database.yml" \
-  -v "$DEPLOY_PATH/shared/tmp/index:/app/tmp/index" \
-  -v "$ENV_FILE:/app/.env" \
-  --workdir /app \
-  morygonzalez/portalshit:ruby-4.0.10 \
+  "$BATCH_IMAGE" \
   bundle exec rake "knowledge:update_year[$CURRENT_YEAR]" "knowledge:update_year[$PREVIOUS_YEAR]"
