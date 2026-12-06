@@ -92,7 +92,10 @@ class Entry
 
   def cover_image
     first_image = images.first
-    if first_image&.end_with?('jpg', 'JPG', 'jpeg', 'JPEG', 'png', 'PNG', 'gif', 'GIF')
+    if first_image&.end_with?(
+      'jpg', 'JPG', 'jpeg', 'JPEG', 'png', 'PNG', 'gif', 'GIF',
+      '.webp', '.WEBP', '.avif', '.AVIF'
+    )
       first_image
     else
       'https://portalshit.net/theme/portalshit/ogp_image.png'

@@ -140,8 +140,17 @@ RSpec.describe 'Entry portalshit_patches' do
       expect(entry.cover_image).to eq('photo.jpg')
     end
 
+    %w[webp WEBP avif AVIF].each do |extension|
+      it "returns first image when it is #{extension}" do
+        image = "photo.#{extension}"
+        entry.update(body: %(<img src="#{image}">))
+
+        expect(entry.cover_image).to eq(image)
+      end
+    end
+
     it 'returns default image for non-standard formats' do
-      entry.update(body: '<img src="photo.webp">')
+      entry.update(body: '<img src="photo.svg">')
       entry.instance_variable_set(:@long_body_with_figure, nil)
       entry.instance_variable_set(:@images, nil)
       expect(entry.cover_image).to eq('https://portalshit.net/theme/portalshit/ogp_image.png')
