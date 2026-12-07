@@ -4,7 +4,7 @@
   "description": "",
   "main": "assets/javascripts/script.js",
   "dependencies": {
-    "@thilakbhat/heatmap-ui": "^0.4.0",
+    "@thilakbhat/heatmap-ui": "^0.5.0",
     "moment": "^2.29.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
