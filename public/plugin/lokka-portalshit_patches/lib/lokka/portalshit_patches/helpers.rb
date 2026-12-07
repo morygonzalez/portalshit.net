@@ -11,6 +11,22 @@ module Lokka
       source.empty? ? image : content_tag(:picture, source + image)
     end
 
+    def atom_image_fallbacks(html)
+      return html unless html.include?(ImageProxy::DELIVERY_BASE_URL)
+
+      doc = Nokogiri::HTML.fragment(html)
+      doc.css('img[src], video[poster]').each do |node|
+        attribute = node.name == 'img' ? 'src' : 'poster'
+        node[attribute] = ImageProxy.compatible_url(node[attribute])
+      end
+      doc.css('img[srcset], picture > source[srcset]').each do |node|
+        next if node.name == 'source' && node['type'] == 'image/avif'
+
+        node['srcset'] = ImageProxy.rewrite_srcset(node['srcset']) { |url| ImageProxy.compatible_url(url) }
+      end
+      doc.to_html
+    end
+
     def sorted_categories
       @categories ||= Category.find(
         Category.joins(:entries).where(entries: Post.published).

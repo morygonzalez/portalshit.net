@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 require 'base64'
+require 'strscan'
 require 'uri'
 
 module Lokka
   module ImageProxy
     BASE_URL = 'https://portalshit.net/imageproxy/'
+    DELIVERY_BASE_URL = 'https://images.portalshit.net/'
+    DELIVERY_OPTION = /\A(?:[1-9]\d*(?:x[1-9]\d*|x)?|x[1-9]\d*|fit|avif)\z/
     RESOURCE_BASE_URL = 'https://resources.portalshit.net/'
     PROXY_PREFIX = %r{\A(?:https://portalshit\.net)?/imageproxy/([^/]+)/}
     SITE_HOSTS = %w[portalshit.net resources.portalshit.net].freeze
@@ -18,6 +21,9 @@ module Lokka
 
     def self.original_url(url)
       source = url.to_s
+      delivery = delivery_parts(source)
+      return "#{RESOURCE_BASE_URL}#{delivery.last}" if delivery
+
       return source unless source.match?(PROXY_PREFIX)
 
       source = source.sub(PROXY_PREFIX, '') while source.match?(PROXY_PREFIX)
@@ -26,8 +32,64 @@ module Lokka
       "#{RESOURCE_BASE_URL}#{source}"
     end
 
+    def self.compatible_url(source)
+      delivery = delivery_parts(source)
+      return source unless delivery
+
+      options, path = delivery
+      original = "#{RESOURCE_BASE_URL}#{path}"
+      options.empty? ? original : url(original, options.join(','))
+    end
+
+    # srcset URLs can contain commas (for example proxy options or data URLs).
+    # A trailing comma ends a candidate. Otherwise its descriptors end at the next comma.
+    def self.rewrite_srcset(srcset)
+      scanner = StringScanner.new(srcset)
+      output = +''
+      until scanner.eos?
+        output << scanner.scan(/[\t\n\f\r ,]*/).to_s
+        break if scanner.eos?
+
+        raw_url = scanner.scan(/[^\t\n\f\r ]+/)
+        image_url = raw_url.sub(/,+\z/, '')
+        output << (yield image_url) << raw_url.delete_prefix(image_url)
+        next if raw_url.end_with?(',')
+
+        output << scanner.scan(/(?:[^,(]|\([^)]*(?:\)|\z))*(?:,|\z)/).to_s
+      end
+      output
+    end
+
+    def self.delivery_url(url)
+      source = url.to_s
+      return if source.start_with?(DELIVERY_BASE_URL)
+
+      proxy = source.match(PROXY_PREFIX)
+      options = proxy ? proxy[1].split(',', -1) : []
+      return unless options.all? { |option| option.match?(DELIVERY_OPTION) }
+
+      original = original_url(source)
+      uri = URI.parse(original)
+      return unless uri.is_a?(URI::HTTP) && uri.host&.casecmp?('resources.portalshit.net')
+      return if uri.userinfo || uri.port != uri.default_port
+      return unless uri.path.match?(/\.jpe?g\z/i)
+      return if uri.path.match?(%r{/(?:\.|%2e){1,2}(?:/|\z)}i)
+
+      path = resource_path("#{RESOURCE_BASE_URL}#{original.split('/', 4).fetch(3)}")
+      return unless path
+
+      "#{DELIVERY_BASE_URL}#{(options - ['avif']).push('avif').join(',')}/#{path}"
+    rescue URI::InvalidURIError
+      nil
+    end
+
     def self.avif_url(url)
       url = url.to_s
+      return if url.start_with?(DELIVERY_BASE_URL)
+
+      delivery = delivery_url(url)
+      return delivery if delivery
+
       proxy = url.match(PROXY_PREFIX)
       original = original_url(url)
 
@@ -64,6 +126,19 @@ module Lokka
         [url, parts[2]].compact.join(' ')
       end.join(', ')
     end
+
+    def self.delivery_parts(source)
+      return unless source.start_with?(DELIVERY_BASE_URL)
+
+      options, path = source.delete_prefix(DELIVERY_BASE_URL).split('/', 2)
+      return unless path && resource_path("#{RESOURCE_BASE_URL}#{path}")
+
+      options = options.split(',', -1)
+      return unless options.include?('avif') && options.all? { |option| option.match?(DELIVERY_OPTION) }
+
+      [options - ['avif'], path]
+    end
+    private_class_method :delivery_parts
 
     def self.resource_path(source)
       return unless source.start_with?(RESOURCE_BASE_URL)

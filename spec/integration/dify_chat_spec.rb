@@ -63,6 +63,17 @@ describe 'Dify chat API' do
       expect(json['host']).to eq('example.com')
     end
 
+    it 'returns a CDN AVIF source and a compatible fallback for site images' do
+      create(:post, slug: 'chat-image', body: '<img src="https://resources.portalshit.net/chat.jpg">')
+
+      get_ogp('https://portalshit.net/chat-image')
+
+      expect(last_response.status).to eq(200)
+      json = JSON.parse(last_response.body)
+      expect(json['image_avif']).to eq('https://images.portalshit.net/200,avif/chat.jpg')
+      expect(json['image']).to eq('https://portalshit.net/imageproxy/200/chat.jpg')
+    end
+
     it 'rejects a non-http url' do
       get_ogp('file:///etc/passwd')
 
