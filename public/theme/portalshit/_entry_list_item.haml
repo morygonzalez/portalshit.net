@@ -6,5 +6,5 @@
     .bookmark_count
       = link_to t('theme.bookmark_users', count: post.bookmark_count), post.bookmark_url
   .description
-    .image= link_to avif_picture(Lokka::ImageProxy.url(post.cover_image, '200x200')), post.link
+    .image= link_to optimized_image_picture(Lokka::ImageProxy.url(post.cover_image, '200x200')), post.link
     .body= post.summary_or_description

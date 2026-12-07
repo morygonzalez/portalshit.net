@@ -59,6 +59,7 @@ const OgpCard = ({ url, fallbackTitle }) => {
     <a className="dify-chat-ogp" href={url} target="_blank" rel="noopener noreferrer">
       {data.image && (
         <picture className="dify-chat-ogp__image">
+          {data.image_webp && <source type="image/webp" srcSet={data.image_webp} />}
           {data.image_avif && <source type="image/avif" srcSet={data.image_avif} />}
           <img src={data.image} alt="" loading="lazy" />
         </picture>

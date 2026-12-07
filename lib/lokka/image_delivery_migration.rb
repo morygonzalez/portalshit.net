@@ -15,31 +15,48 @@ module Lokka
       [^\s<>"'\x60()\[\]]+
     }ix
     IMAGE_ATTRIBUTES = {
+      'picture > source[srcset]' => 'srcset',
       'img[src]' => 'src',
-      'img[srcset], picture > source[srcset]' => 'srcset',
+      'img[srcset]' => 'srcset',
       'video[poster]' => 'poster'
     }.freeze
 
     def self.plan_entry(entry, exclusions:)
       body = entry.raw_body.to_s
       token = "lokkaimage#{SecureRandom.hex(8)}"
-      candidates = []
-      marked = body.gsub(LEGACY_URL) do |raw|
-        match = Regexp.last_match
+      candidates = {}
+      avif_types = {}
+      marked = body.gsub(Regexp.union(LEGACY_URL, %r{image/avif}i)) do |raw|
+        offset = Regexp.last_match.begin(0)
+        if raw.casecmp?('image/avif')
+          marker = "image/#{token}type#{avif_types.length}"
+          avif_types[marker] = [offset, raw, 'image/webp']
+          next marker
+        end
+
         url = raw.delete_suffix(',')
         destination, reason = destination_for(url)
         marker = "https://images.portalshit.net/avif/#{token}n#{candidates.length}n.jpg"
-        candidates << [match.begin(0), url, destination, reason, marker]
+        candidates[marker] = [offset, url, destination, reason]
         "#{marker}#{raw.delete_prefix(url)}"
       end
       return if candidates.empty?
 
       # Let the entry's own markup engine distinguish image references from code and links.
       # Changes are applied to the original source ranges, preserving its formatting.
-      doc = Nokogiri::HTML.fragment(Markup.use_engine(entry.markup, marked))
-      image_markers = remove_image_markers(doc, token)
-      other_markers = doc.to_html.scan(marker_pattern(token)).to_h { |marker| [marker, true] }
-      edits = candidates.filter_map do |offset, url, destination, reason, marker|
+      doc = Nokogiri::HTML5.fragment(Markup.use_engine(entry.markup, marked))
+      image_markers, type_changes = remove_image_markers(doc, candidates, avif_types)
+      remaining = doc.to_html
+      other_markers = remaining.scan(marker_pattern(token)).to_h { |marker| [marker, true] }
+      type_edits = type_changes.filter_map do |marker, urls|
+        if remaining.include?(marker) || urls.any? { |url| other_markers[url] }
+          urls.each { |url| other_markers[url] = true }
+          next
+        end
+
+        avif_types.fetch(marker)
+      end
+      edits = candidates.filter_map do |marker, (offset, url, destination, reason)|
         if !image_markers[marker] || other_markers[marker]
           reason = 'outside_supported_image_attribute'
         end
@@ -53,7 +70,9 @@ module Lokka
       return if edits.empty?
 
       rewritten = body.dup
-      edits.reverse_each { |offset, old, new| rewritten[offset, old.length] = new }
+      (edits + type_edits).sort_by(&:first).reverse_each do |offset, old, new|
+        rewritten[offset, old.length] = new
+      end
 
       {
         'id' => entry.id,
@@ -90,11 +109,9 @@ module Lokka
       return [nil, 'other_hostname'] unless uri.host&.casecmp?('resources.portalshit.net')
 
       case File.extname(uri.path).downcase
-      when '.png'
-        [nil, 'lossless_webp_unavailable']
       when '.gif'
         [nil, 'gif_animation_unverified']
-      when '.jpg', '.jpeg'
+      when '.jpg', '.jpeg', '.png'
         target = ImageProxy.delivery_url(source)
         [target, target ? nil : 'unsupported_proxy_options_or_path']
       else
@@ -110,16 +127,49 @@ module Lokka
     end
     private_class_method :marker_pattern
 
-    def self.remove_image_markers(doc, token)
+    def self.remove_image_markers(doc, candidates, avif_types)
       markers = {}
-      pattern = marker_pattern(token)
+      type_changes = {}
+      optimized_pictures = {}
       IMAGE_ATTRIBUTES.each do |selector, attribute|
         doc.css(selector).each do |node|
           next if node.ancestors('pre, code, script, style, template').any?
-          next if node.name == 'source' && ![nil, '', 'image/avif'].include?(node['type'])
+          next if node.name == 'img' && optimized_pictures[node.parent]
+
+          type = nil
+          if node.name == 'source'
+            type = node['type']
+            urls = []
+            ImageProxy.rewrite_srcset(node[attribute]) do |url|
+              urls << url
+              url
+            end
+            formats = urls.map { |url| ImageProxy.delivery_format(candidates.dig(url, 2) || url) }.uniq
+
+            # Old gallery HTML explicitly declares AVIF for PNG previews.
+            # Change the declaration only when every candidate becomes WebP.
+            if avif_types.key?(type)
+              if formats == ['webp']
+                type_changes[type] = urls.select { |url| candidates.key?(url) }
+                node['type'] = type = 'image/webp'
+              else
+                type = 'image/avif'
+              end
+            end
+
+            # Keep the PNG fallback when WebP covers every viewport.
+            if node['media'].to_s.strip.empty? && type == 'image/webp' && formats == ['webp']
+              optimized_pictures[node.parent] = true
+            end
+          end
+          next unless [nil, '', 'image/avif', 'image/webp'].include?(type)
 
           remove_marker = ->(url) do
-            next url unless url.match?(/\A#{pattern}\z/)
+            next url unless candidates.key?(url)
+            if type && !type.empty?
+              format = ImageProxy.delivery_format(candidates.dig(url, 2))
+              next url unless type == "image/#{format}"
+            end
 
             markers[url] = true
             ''
@@ -132,7 +182,7 @@ module Lokka
             end
         end
       end
-      markers
+      [markers, type_changes]
     end
     private_class_method :remove_image_markers
   end

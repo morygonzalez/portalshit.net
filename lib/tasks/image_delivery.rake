@@ -22,10 +22,14 @@ namespace :image_delivery do
       file.puts
     end
 
+    formats = { 'avif' => 0, 'webp' => 0 }
     changes.each do |change|
-      change.fetch('urls').each { |old, new| puts "#{change.fetch('id')}\t#{old}\t#{new}" }
+      change.fetch('urls').each do |old, new|
+        formats[Lokka::ImageProxy.delivery_format(new)] += 1
+        puts "#{change.fetch('id')}\t#{old}\t#{new}"
+      end
     end
-    puts JSON.generate(entries: changes.size, avif_urls: changes.sum { |change| change.fetch('urls').size },
+    puts JSON.generate(entries: changes.size, avif_urls: formats.fetch('avif'), webp_urls: formats.fetch('webp'),
                        exclusions: exclusions.sort.to_h)
   end
 

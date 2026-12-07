@@ -74,6 +74,18 @@ describe 'Dify chat API' do
       expect(json['image']).to eq('https://portalshit.net/imageproxy/200/chat.jpg')
     end
 
+    it 'returns a CDN WebP source for PNG cards' do
+      create(:post, slug: 'chat-png', body: '<img src="https://resources.portalshit.net/chat.png">')
+
+      get_ogp('https://portalshit.net/chat-png')
+
+      expect(last_response.status).to eq(200)
+      json = JSON.parse(last_response.body)
+      expect(json['image_webp']).to eq('https://images.portalshit.net/200,webp/chat.png')
+      expect(json['image_avif']).to be_nil
+      expect(json['image']).to eq('https://portalshit.net/imageproxy/200/chat.png')
+    end
+
     it 'rejects a non-http url' do
       get_ogp('file:///etc/passwd')
 

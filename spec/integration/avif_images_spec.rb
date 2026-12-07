@@ -2,7 +2,7 @@
 
 require_relative 'spec_helper'
 
-describe 'AVIF images in the portalshit theme' do
+describe 'Optimized images in the portalshit theme' do
   let(:image_path) { 'theme-images/header-bg-dark-heimin.jpg' }
   let(:image) { "https://resources.portalshit.net/#{image_path}" }
   let(:proxy) { 'https://portalshit.net/imageproxy/' }
@@ -81,6 +81,37 @@ describe 'AVIF images in the portalshit theme' do
     image_tag = Nokogiri::HTML.fragment(feed.at_css('entry content').text).at_css('img')
     expect(image_tag['src']).to eq("#{proxy}1280x/#{image_path}")
     expect(image_tag['srcset']).to eq("#{proxy}1280x/#{image_path} 1x")
+  end
+
+  it 'uses WebP for PNG cards, gallery sources and visible article images' do
+    original = 'https://resources.portalshit.net/gallery.PNG'
+    gallery = Lokka::PhotoGallery::Renderer.new([{ s3_filename: 'gallery.PNG', url: original }]).render
+    migrated = "#{delivery}1280x,webp/gallery.PNG"
+    post = create(:post, body: gallery + %(<img src="#{migrated}">))
+
+    get post.link
+
+    page = Nokogiri::HTML(last_response.body)
+    expect(page.at_css('.pswp-gallery__item a')['href']).to eq(original)
+    expect(page.at_css('.pswp-gallery__item source')['type']).to eq('image/webp')
+    expect(page.at_css('.pswp-gallery__item source')['srcset']).to eq("#{delivery}259x388,webp/gallery.PNG")
+    expect(page.at_css('.pswp-gallery__item img')['src']).to eq("#{proxy}259x388/gallery.PNG")
+    expect(page.at_css('figure img')['src']).to eq(migrated)
+    expect(page.at_css('meta[property="og:image"]')['content']).to eq(original)
+
+    allow(Entry).to receive(:popular).and_return([])
+    allow(Entry).to receive(:hotentry).and_return([])
+    get '/'
+    source = Nokogiri::HTML(last_response.body).at_css('.new-entry picture source')
+    expect(source['type']).to eq('image/webp')
+    expect(source['srcset']).to include("#{delivery}400x400,fit,webp/gallery.PNG 1x")
+
+    get '/index.atom'
+    article = Nokogiri::XML(last_response.body).remove_namespaces!.at_css('entry')
+    expect(article.at_css('link[rel="enclosure"]')['type']).to eq('image/png')
+    expect(article.at_css('link[rel="enclosure"]')['href']).to eq(original)
+    feed_images = Nokogiri::HTML.fragment(article.at_css('content').text).css('img')
+    expect(feed_images.map { |image| image['src'] }).to include("#{proxy}1280x/gallery.PNG")
   end
 
   it 'includes AVIF when generating a gallery and still extracts its cover image' do

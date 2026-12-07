@@ -50,6 +50,7 @@ RSpec.describe Lokka::ImageDeliveryMigration do
 
       <picture>
         <source type="image/jpeg" srcset="#{resource}typed.jpg">
+        <source type="image/png" srcset="#{resource}fallback.png">
         <img src="#{resource}regular.png">
       </picture>
 
@@ -57,13 +58,36 @@ RSpec.describe Lokka::ImageDeliveryMigration do
       ![typo](https://resources.portlashit.net/typo.jpg)
     MARKDOWN
     exclusions = Hash.new(0)
-    expect(described_class.plan_entry(entry, exclusions: exclusions)).to be_nil
+    plan = described_class.plan_entry(entry, exclusions: exclusions)
+    expect(plan.fetch('after')).to eq(entry.raw_body.sub("#{resource}regular.png", "#{delivery}webp/regular.png"))
     expect(exclusions).to eq(
-      'outside_supported_image_attribute' => 2,
-      'lossless_webp_unavailable' => 1,
+      'outside_supported_image_attribute' => 3,
       'gif_animation_unverified' => 1,
       'unverified_hostname' => 1
     )
+  end
+
+  it 'updates the type on old AVIF sources when every candidate becomes WebP' do
+    body = <<~HTML
+      <picture>
+        <source TYPE='image/avif' srcset="/imageproxy/300x,avif/first.PNG 1x, /imageproxy/600x,avif/second.png 2x">
+        <img src="/imageproxy/300x/first.PNG">
+      </picture>
+      <picture>
+        <source type="image/avif" srcset="/imageproxy/300x,avif/first.PNG 1x, /imageproxy/600x,avif/second.jpg 2x">
+        <img src="#{resource}second.jpg">
+      </picture>
+    HTML
+    entry = build(:entry, markup: 'html', body: body)
+    plan = described_class.plan_entry(entry, exclusions: Hash.new(0))
+
+    expect(plan.fetch('after')).to include(
+      "<source TYPE='image/webp' srcset=\"#{delivery}300x,webp/first.PNG 1x, #{delivery}600x,webp/second.png 2x\">",
+      '<img src="/imageproxy/300x/first.PNG">',
+      "<source type=\"image/avif\" srcset=\"/imageproxy/300x,avif/first.PNG 1x, #{delivery}600x,avif/second.jpg 2x\">"
+    )
+    entry.body = plan.fetch('after')
+    expect(described_class.plan_entry(entry, exclusions: Hash.new(0))).to be_nil
   end
 
   it 'applies and rolls back an unchanged entry without touching timestamps' do

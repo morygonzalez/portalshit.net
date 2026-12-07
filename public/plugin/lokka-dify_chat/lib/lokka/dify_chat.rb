@@ -62,6 +62,15 @@ module Lokka
       end
     end
 
+    def self.ogp_image_fields(image)
+      type, optimized = ImageProxy.optimized_source(image)
+      {
+        image: image.to_s,
+        image_avif: (optimized if type == 'image/avif'),
+        image_webp: (optimized if type == 'image/webp')
+      }
+    end
+
     # チャット API はサイト上のウィジェットからしか呼ばれない。Origin か
     # Referer が自サイトのものでなければ拒否することで、curl などでの直叩きを
     # 落とす。Dify のクレジットを第三者に消費されるのと、/api/chat/ogp を
@@ -213,8 +222,7 @@ module Lokka
               url: url,
               title: local.title,
               description: local.description,
-              image: image,
-              image_avif: ImageProxy.avif_url(image),
+              **Lokka::DifyChat.ogp_image_fields(image),
               host: local.host
             }.to_json
           else
@@ -243,8 +251,7 @@ module Lokka
               url: url,
               title: title.to_s,
               description: description.to_s,
-              image: image.to_s,
-              image_avif: ImageProxy.avif_url(image),
+              **Lokka::DifyChat.ogp_image_fields(image),
               host: host.presence || parsed.host.to_s
             }.to_json
           end
