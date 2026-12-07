@@ -4,9 +4,10 @@
   <div class="pswp-gallery__item<%= ' cover' if is_cover %>">
     <a href="<%= h item[:url] %>" data-pswp-width="<%= h item[:width] %>" data-pswp-height="<%= h item[:height] %>" data-taken-at="<%= h item[:taken_at] %>">
       <%- src = image_src(item, cover: is_cover) -%>
-      <%- if avif_src = ImageProxy.avif_url(src) -%>
+      <%- optimized_type, optimized_src = ImageProxy.optimized_source(src) -%>
+      <%- if optimized_src -%>
       <picture>
-        <source type="image/avif" srcset="<%= h avif_src %>">
+        <source type="<%= h optimized_type %>" srcset="<%= h optimized_src %>">
         <img src="<%= h src %>" alt="<%= h item[:alt] %>">
       </picture>
       <%- else -%>

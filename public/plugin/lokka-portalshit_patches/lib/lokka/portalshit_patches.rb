@@ -79,8 +79,8 @@ class Entry
       doc = Nokogiri::HTML.fragment(long_body)
       doc.css('img:root, figure:root > img, p:root > video, p:root img, .pswp-gallery__item > a img').filter_map {|item|
         src = case item.name
-              when "img"   then item.attributes["src"].value
-              when "video" then item.attributes["poster"]&.value
+              when "img"   then item["src"]
+              when "video" then item["poster"]
               end
         next if src.blank?
         next if src.include?('/og-image/')
@@ -92,10 +92,7 @@ class Entry
 
   def cover_image
     first_image = images.first
-    if first_image&.end_with?(
-      'jpg', 'JPG', 'jpeg', 'JPEG', 'png', 'PNG', 'gif', 'GIF',
-      '.webp', '.WEBP', '.avif', '.AVIF'
-    )
+    if first_image&.split(/[?#]/, 2)&.first&.match?(/\.(?:jpe?g|png|gif|webp|avif)\z/i)
       first_image
     else
       'https://portalshit.net/theme/portalshit/ogp_image.png'

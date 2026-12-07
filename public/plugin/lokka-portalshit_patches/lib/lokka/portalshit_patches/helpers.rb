@@ -1,14 +1,30 @@
 module Lokka
   module Helpers
-    def avif_source(srcset, **attributes)
-      avif = ImageProxy.avif_srcset(srcset)
-      avif ? tag(:source, type: 'image/avif', srcset: avif, **attributes) : ''.html_safe
+    def optimized_image_source(srcset, **attributes)
+      mime_type, optimized_srcset = ImageProxy.optimized_srcset(srcset)
+      mime_type ? tag(:source, type: mime_type, srcset: optimized_srcset, **attributes) : ''.html_safe
     end
 
-    def avif_picture(src, **attributes)
-      source = avif_source(attributes.fetch(:srcset, src), **attributes.slice(:sizes))
+    def optimized_image_picture(src, **attributes)
+      source = optimized_image_source(attributes.fetch(:srcset, src), **attributes.slice(:sizes))
       image = image_tag(src, attributes)
       source.empty? ? image : content_tag(:picture, source + image)
+    end
+
+    def atom_image_fallbacks(html)
+      return html unless html.include?(ImageProxy::DELIVERY_BASE_URL)
+
+      doc = Nokogiri::HTML.fragment(html)
+      doc.css('img[src], video[poster]').each do |node|
+        attribute = node.name == 'img' ? 'src' : 'poster'
+        node[attribute] = ImageProxy.compatible_url(node[attribute])
+      end
+      doc.css('img[srcset], picture > source[srcset]').each do |node|
+        next if node.name == 'source' && %w[image/avif image/webp].include?(node['type'])
+
+        node['srcset'] = ImageProxy.rewrite_srcset(node['srcset']) { |url| ImageProxy.compatible_url(url) }
+      end
+      doc.to_html
     end
 
     def sorted_categories

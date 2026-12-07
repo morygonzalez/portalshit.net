@@ -140,8 +140,11 @@ module Lokka
           next if src.blank?
           next if src.include?('/og-image/')
 
-          src
-        }.find {|src| IMAGE_EXTENSIONS.any? {|ext| src.downcase.end_with?(".#{ext}") } }
+          ImageProxy.original_url(src)
+        }.find do |src|
+          path = src.split(/[?#]/, 2).first.to_s.downcase
+          IMAGE_EXTENSIONS.any? { |ext| path.end_with?(".#{ext}") }
+        end
       end
     end
   end

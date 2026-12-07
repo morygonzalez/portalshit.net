@@ -26,14 +26,14 @@
         - desktop_src = Lokka::ImageProxy.url(post.cover_image, '1000x1000,fit')
         %a{ href: post.link }
           %picture
-            = avif_source small_srcset, media: '(max-width: 400px)'
+            = optimized_image_source small_srcset, media: '(max-width: 400px)'
             %source{ media: '(max-width: 400px)', srcset: small_srcset }
-            = avif_source mobile_srcset, media: '(max-width: 640px)'
+            = optimized_image_source mobile_srcset, media: '(max-width: 640px)'
             %source{ media: '(max-width: 640px)', srcset: mobile_srcset }
-            = avif_source desktop_src
+            = optimized_image_source desktop_src
             = image_tag desktop_src
       - else
-        = link_to avif_picture(Lokka::ImageProxy.url(post.cover_image, '330'), srcset: "#{Lokka::ImageProxy.url(post.cover_image, '330')} 1x, #{Lokka::ImageProxy.url(post.cover_image, '660')} 2x", class: 'default'), post.link
+        = link_to optimized_image_picture(Lokka::ImageProxy.url(post.cover_image, '330'), srcset: "#{Lokka::ImageProxy.url(post.cover_image, '330')} 1x, #{Lokka::ImageProxy.url(post.cover_image, '660')} 2x", class: 'default'), post.link
     .summary
       .body{ itemprop: 'articleBody' }
         = post.summary_or_description

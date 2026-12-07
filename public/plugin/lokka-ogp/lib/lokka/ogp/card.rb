@@ -17,12 +17,12 @@ module Lokka
           <a href="<%= ERB::Util.html_escape(url) %>" class="ogp-link" target="_parent">
             <div class="ogp-element">
               <div class="ogp-image">
-                <% if avif_src %>
+                <% if optimized_src %>
                   <picture>
-                    <source type="image/avif" srcset="<%= ERB::Util.html_escape(avif_src) %>">
+                    <source type="<%= optimized_type %>" srcset="<%= ERB::Util.html_escape(optimized_src) %>">
                 <% end %>
                 <img src="<%= ERB::Util.html_escape(image_src) %>" alt="<%= ERB::Util.html_escape(title) %>" />
-                <% if avif_src %></picture><% end %>
+                <% if optimized_src %></picture><% end %>
               </div>
               <div class="ogp-summary">
                 <h3><%= ERB::Util.html_escape(title) %></h3>
@@ -38,7 +38,7 @@ module Lokka
 
       def card_html
         image_src = secure_image
-        avif_src = ImageProxy.avif_url(image_src)
+        optimized_type, optimized_src = ImageProxy.optimized_source(image_src)
         ERB.new(TEMPLATE).result(binding)
       end
 
