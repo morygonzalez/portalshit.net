@@ -25,6 +25,27 @@ describe '/admin/photo_gallery/render' do
       to eq(%w[2 10 1])
   end
 
+  it 'inserts original cover and PhotoSwipe URLs and keeps the resized thumbnail' do
+    images[0][:url] = 'https://images.portalshit.net/1280x,avif/10.jpg?version=2'
+    images[1][:url] = 'https://images.portalshit.net/avif/2.jpg'
+
+    post '/admin/photo_gallery/render', images: images.to_json, cover_id: '10.jpg'
+
+    expect(last_response).to be_successful
+    gallery = Nokogiri::HTML.fragment(JSON.parse(last_response.body)['body'])
+    cover = gallery.at_css('.pswp-gallery__item.cover a')
+    original = 'https://resources.portalshit.net/10.jpg?version=2'
+    expect(cover['href']).to eq(original)
+    expect(cover.at_css('img')['src']).to eq(original)
+    expect(cover.at_css('source')).to be_nil
+
+    thumbnail = gallery.css('.pswp-gallery__item:not(.cover) a').find do |anchor|
+      anchor['href'] == 'https://resources.portalshit.net/2.jpg'
+    end
+    expect(thumbnail.at_css('source')['srcset']).to eq('https://images.portalshit.net/259x388,avif/2.jpg')
+    expect(thumbnail.at_css('img')['src']).to eq('https://portalshit.net/imageproxy/259x388/2.jpg')
+  end
+
   it 'renders the EXIF description in the PhotoSwipe caption' do
     images.first[:description] = "夕景 <script>\n港の風景"
 

@@ -1,10 +1,14 @@
 <div class="photo-gallery pswp-gallery">
 <%- all_items = [*(@cover ? [[@cover, true]] : []), *@images.map { |img| [img, false] }] -%>
 <%- all_items.each do |item, is_cover| -%>
+  <%- original_url = ImageProxy.original_url(item[:url]) -%>
+  <%- resource_image = original_url.start_with?(ImageProxy::RESOURCE_BASE_URL) -%>
+  <%- link_url = resource_image ? original_url : item[:url] -%>
+  <%- direct_cover = is_cover && resource_image -%>
   <div class="pswp-gallery__item<%= ' cover' if is_cover %>">
-    <a href="<%= h item[:url] %>" data-pswp-width="<%= h item[:width] %>" data-pswp-height="<%= h item[:height] %>" data-taken-at="<%= h item[:taken_at] %>">
-      <%- src = image_src(item, cover: is_cover) -%>
-      <%- optimized_type, optimized_src = ImageProxy.optimized_source(src) -%>
+    <a href="<%= h link_url %>" data-pswp-width="<%= h item[:width] %>" data-pswp-height="<%= h item[:height] %>" data-taken-at="<%= h item[:taken_at] %>">
+      <%- src = direct_cover ? original_url : image_src(item, cover: is_cover) -%>
+      <%- optimized_type, optimized_src = direct_cover ? nil : ImageProxy.optimized_source(src) -%>
       <%- if optimized_src -%>
       <picture>
         <source type="<%= h optimized_type %>" srcset="<%= h optimized_src %>">

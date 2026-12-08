@@ -18,7 +18,7 @@ module Lokka
       if upload
         {
           message: 'File upload success',
-          url: "#{request_scheme}://#{domain_name}/#{filename}",
+          url: attachment_url,
           status: 201
         }
       else
@@ -45,6 +45,15 @@ module Lokka
     end
 
     private
+
+    def attachment_url
+      domain = domain_name
+      if "https://#{domain}/".downcase.start_with?(ImageProxy::DELIVERY_BASE_URL)
+        return "#{ImageProxy::RESOURCE_BASE_URL}#{filename}"
+      end
+
+      "#{request_scheme}://#{domain}/#{filename}"
+    end
 
     def validate_params
       errors << { message: 'No file', status: 400 } if params[:file].blank?

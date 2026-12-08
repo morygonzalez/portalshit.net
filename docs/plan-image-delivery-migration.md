@@ -26,16 +26,8 @@
 - 公開テーマの変更前に `docs/design-system/README.md` と既存実装を読む。既存の画面幅とライト・ダークで、ヘッダー、404、記事、一覧、ギャラリーの表示を比較する。相対 URL や外部画像、フォールバック、画像クリック時のリンク先も確認する。
 - 実装後にユーザーが差分と動作を確認する。承認後にコミット・デプロイし、本番の記事データへの適用は dry run の結果を確認してから行う。
 
-## JPEG・PNG の適用手順
+## JPEG・PNG の移行結果
 
 ヘッダー画像 30 点の AVIF 配信を確認した。代表 JPEG では既存プロキシと CDN で `200,avif` が 200 × 200、`400x400,fit,avif` が 400 × 133 になった。PNG は非可逆 WebP で配信する。代表の透過 PNG では元サイズのアルファがピクセル単位で一致し、リサイズ後も透過を確認した。フレーム・表示時間・ループの保持を確認できるまで GIF は移行対象から外す。
 
-同じデータベースに対して次のコマンドを実行する。`PLAN` には公開ディレクトリ外の絶対パスを使う。計画ファイルには元の本文と移行後の本文が入る。
-
-~~~sh
-PLAN=/absolute/path/image-delivery.json rbenv exec bundle exec rake image_delivery:plan
-PLAN=/absolute/path/image-delivery.json rbenv exec bundle exec rake image_delivery:apply
-PLAN=/absolute/path/image-delivery.json rbenv exec bundle exec rake image_delivery:rollback
-~~~
-
-`plan` は画像 URL の差分と除外件数を出し、計画ファイルを新規作成する。配信先の応答と本文差分を確認してから `apply` を実行する。適用後に別のパスで `plan` を再実行し、適用済み記事に差分が出ないことを確認する。復元が必要な場合は適用に使った計画ファイルで `rollback` を実行する。適用・復元ともに、本文または更新日時が計画と一致しない記事は `edited` として出力する。
+2026年12月8日に、本番で適用した622件のうち621件を移行前の本文に戻した。適用後に編集された記事 ID 1637 は復元の対象から外した。その後、一度限りの本文移行タスクを削除した。

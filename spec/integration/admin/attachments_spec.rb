@@ -27,6 +27,19 @@ describe '/admin/attachments' do
       it 'should be success' do
         post '/admin/attachments', file: Rack::Test::UploadedFile.new(File.join(fixture_path, '1px.gif'))
         last_response.status.should eq(201)
+        expect(JSON.parse(last_response.body)['url']).to start_with('http://s3.example.com/')
+      end
+
+      it 'returns the original resource URL when the image delivery host is configured' do
+        Option.s3_domain_name = 'images.portalshit.net/avif'
+        file = File.join(fixture_path, '1px.gif')
+
+        post '/admin/attachments', file: Rack::Test::UploadedFile.new(file)
+
+        expect(last_response.status).to eq(201)
+        expect(JSON.parse(last_response.body)['url']).to eq(
+          "https://resources.portalshit.net/#{Digest::MD5.file(file)}.gif"
+        )
       end
     end
 
