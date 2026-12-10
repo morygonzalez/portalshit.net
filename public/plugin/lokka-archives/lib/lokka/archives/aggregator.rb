@@ -76,6 +76,13 @@ module Lokka
     class Aggregator
       using AddDateTimeMethodsToPost
 
+      POST_COLUMNS = %i[id category_id title slug created_at].freeze
+      PROJECTED_PERMALINK_KEYS = %w[
+        id category_id title slug created_at year monthnum month quarter week day
+        hour minute second post_id postname category
+      ].freeze
+      private_constant :POST_COLUMNS, :PROJECTED_PERMALINK_KEYS
+
       class << self
         def categories
           RequestStore[:categories] ||= Category.find(
@@ -86,11 +93,12 @@ module Lokka
         end
 
         def generate(posts)
-          posts.includes(:tags).group_by {|post| post.created_at.beginning_of_month.to_formatted_s(:db) }.
+          posts = posts.select(*POST_COLUMNS) if can_project_posts?
+          posts.preload(:category, :tags).group_by {|post| post.created_at.beginning_of_month.to_formatted_s(:db) }.
             each_with_object({}) do |(month, month_posts), object|
               object[month] ||= []
               month_posts.each do |post|
-                category = categories.find {|c| c.id == post.category_id }
+                category = post.category
                 object[month] << {
                   id: post.id,
                   category: { id: category[:id], title: category[:title], slug: category[:slug] },
@@ -102,6 +110,16 @@ module Lokka
               end
               object
             end
+        end
+
+        private
+
+        def can_project_posts?
+          helper = Lokka::PermalinkHelper
+          return true unless helper.custom_permalink?
+
+          # Custom keys can call Post methods that depend on other columns.
+          helper.permalink_format && (helper.custom_permalink_format - PROJECTED_PERMALINK_KEYS).empty?
         end
       end
     end
