@@ -2,16 +2,14 @@ import React, { Component }  from 'react'
 import Moment from 'react-moment'
 import { Link } from 'react-router'
 import 'moment/locale/ja'
-import { css } from '@emotion/react'
 import MoonLoader from 'react-spinners/MoonLoader'
 
 import withRouter from './withRouter'
 
-const override = `
-  display: block;
-  margin: 20% auto;
-  border-color: red;
-`
+const loaderStyle = {
+  display: 'block',
+  margin: '20% auto',
+}
 
 const locale = window.navigator.userLanguage || window.navigator.language
 
@@ -65,7 +63,7 @@ class Archives extends Component {
     return (
       <div className="archives archive-by-month" id="archives">
         <div className="sweet-loading">
-          <MoonLoader css={override} size={150} color={'#8c0000'} loading={this.state.loading} />
+          <MoonLoader cssOverride={loaderStyle} size={150} color={'#8c0000'} loading={this.state.loading} />
         </div>
         <MonthlyBox data={this.state.data} categories={this.props.categores} disabledCategories={this.props.disabledCategories} setLength={this.props.setLength} />
       </div>
