@@ -292,7 +292,7 @@ class FormObserver {
       const markup = document.querySelector('#post_markup option:checked, #page_markup option:checked').value || 'redcarpet';
       const preview_body = await this.getPreview({markup, raw_body});
       const iframe = document.createElement('iframe');
-      preview.appendChild(iframe);
+      iframe.style.width = '100%';
       const darkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
       const previewThemeStyles = darkMode
         ? `
@@ -333,11 +333,14 @@ body > :last-child {
 ${previewThemeStyles}
 </style>`;
       const resizeIframe = () => {
-        iframe.style.width = '100%';
         iframe.style.height = iframe.contentWindow.document.body.scrollHeight + 'px';
       }
       iframe.addEventListener('load', resizeIframe, { once: true });
-      iframe.srcdoc = `<!doctype html><html><head>${style}</head><body>${preview_body}</body></html>`;
+      iframe.srcdoc = `<!doctype html><html><head>
+<link rel="stylesheet" href="/theme/portalshit/ogp.css">
+${style}
+</head><body id="content">${preview_body}</body></html>`;
+      preview.appendChild(iframe);
       setTimeout(resizeIframe, 300);
       editor.style.display = 'none';
       preview.style.display = 'block';
