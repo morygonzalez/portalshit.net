@@ -220,7 +220,7 @@ GEM
     loofah (2.25.3)
       crass (~> 1.0.2)
       nokogiri (>= 1.19.5)
-    marcel (1.2.1)
+    marcel (2.1.0)
     method_source (1.1.0)
     mini_magick (5.4.1)
       logger
