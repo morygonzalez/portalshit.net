@@ -130,7 +130,17 @@ module Lokka
       end
 
       content_type 'text/html', charset: 'utf-8'
-      File.binread(File.join(settings.public_folder, '404.html'))
+      static_page = File.join(settings.public_folder, '404.html')
+      File.file?(static_page) ? File.binread(static_page) : render_static_not_found
+    end
+
+    def render_static_not_found(stylesheet: '/theme/portalshit/style.css')
+      I18n.with_locale(:ja) do
+        haml :'theme/portalshit/static_404', layout: false, locals: {
+          stylesheet: stylesheet,
+          header_style: settings.header_bg_params.fetch(:style)
+        }
+      end
     end
 
     error do

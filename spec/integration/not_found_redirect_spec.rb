@@ -6,6 +6,8 @@ describe 'Missing article redirects' do
   include_context 'in site'
   before { Site.first.update!(theme: 'portalshit') }
 
+  let(:static_page_path) { File.join(Lokka::App.public_folder, '404.html') }
+
   it 'redirects temporarily to the single published slug suggestion' do
     post = create(:post, slug: 'hello-world')
     create(:post, slug: 'hello-worlds', draft: true)
@@ -48,7 +50,11 @@ describe 'Missing article redirects' do
     create(:post, slug: 'hello-world')
     Option.permalink_enabled = 'true'
     Option.permalink_format = '/%year%/%monthnum%/%day%/%slug%'
-    static_page = File.binread(File.join(Lokka::App.public_folder, '404.html'))
+    static_page = '<!doctype html><title>Generated 404</title>'.b
+    allow(File).to receive(:file?).and_call_original
+    allow(File).to receive(:file?).with(static_page_path).and_return(true)
+    allow(File).to receive(:binread).and_call_original
+    allow(File).to receive(:binread).with(static_page_path).and_return(static_page)
 
     expect(DidYouMean::SpellChecker).not_to receive(:new)
     [
@@ -67,6 +73,20 @@ describe 'Missing article redirects' do
     head '/hello-worle.json'
     expect(last_response.status).to eq(404)
     expect(last_response.body).to be_empty
+  end
+
+  it 'renders the theme 404 when the generated file is absent' do
+    allow(File).to receive(:file?).and_call_original
+    allow(File).to receive(:file?).with(static_page_path).and_return(false)
+
+    get '/hello-worle.json'
+
+    expect(last_response.status).to eq(404)
+    page = Nokogiri::HTML(last_response.body)
+    expect(page.at_css('#not-found-title').text).to eq('ページが見つかりませんでした')
+    expect(page.at_css('link[href="/theme/portalshit/style.css"]')).to be_present
+    expect(page.at_css('#footer a[href="/archives"]')).to be_present
+    expect(page.at_css('#not-found-search-inline')).to be_present
   end
 
   it 'does not redirect missing API requests' do

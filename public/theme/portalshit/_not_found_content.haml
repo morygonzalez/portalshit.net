@@ -1,0 +1,19 @@
+%section#not_found_description{ 'aria-labelledby': 'not-found-title' }
+  %p.not-found-code 404 Not Found
+  %h2#not-found-title ページが見つかりませんでした
+  .description
+    %p お探しのページは移動または削除された可能性があります。
+    - if requested_path
+      %p.not-found-path
+        %span お探しの URL
+        %code&= requested_path
+    %p= link_to 'トップページへ戻る', '/', class: 'not-found-home'
+    - unless requested_path
+      %p= link_to 'アーカイブから記事を探す', '/archives'
+
+%section#not_found_search{ 'aria-labelledby': 'search-title' }
+  %h2#search-title= t('search')
+  %p.not-found-search-label キーワードから記事を探す
+  #not-found-search-inline
+  %noscript
+    %p 検索には JavaScript を有効にしてください。

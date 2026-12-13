@@ -1,0 +1,41 @@
+%footer#footer
+  %aside
+    %section.popular-entries
+      %h3= link_to t('popular_entries'), '/popular'
+      %ul.entry-list
+        %li
+          <i class="fas fa-calendar"></i>
+          = link_to t('popular_entries_today'), '/popular/today'
+        %li
+          <i class="fas fa-calendar-day"></i>
+          = link_to t('popular_entries_yesterday'), '/popular/yesterday'
+        %li
+          <i class="fas fa-calendar-alt"></i>
+          = link_to t('popular_entries_recent'), '/popular/recent'
+        %li
+          <i class="fas fa-bookmark"></i>
+          = link_to t('popular_entries_hatena-bookmark'), '/popular/hatena-bookmark'
+
+    %section.archives
+      %h3= t('theme.section.archives_categories')
+      %ul
+        %li
+          <i class="fas fa-archive"></i>
+          = link_to t('archives.title'), '/archives'
+        %li
+          <i class="fas fa-object-group"></i>
+          = link_to t('listing_categories'), '/categories'
+
+    %section.about
+      %h3= t('about')
+      %ul
+        %li.about
+          = optimized_image_picture 'https://images.portalshit.net/24/https://portalshit.net/theme/portalshit/ogp_image.png', width: 24
+          = link_to t('about'), '/about'
+        %li.profile
+          = image_tag 'https://resources.portalshit.net/1b8859e855467088db590129c9d90922.svg', width: 24
+          = link_to t('author', default: '著者について'), '/morygonzalez'
+
+  .poweredby
+    powered by
+    = link_to 'Lokka', 'http://lokka.org/'

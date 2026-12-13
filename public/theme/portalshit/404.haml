@@ -1,17 +1,4 @@
-%section#not_found_description
-  %p.not-found-code 404 Not Found
-  %h2 ページが見つかりませんでした
-  .description
-    %p お探しのページは移動または削除された可能性があります。
-    %p.not-found-path
-      %span お探しの URL
-      %code= request.path_info
-    %p= link_to 'トップページへ戻る', '/', class: 'not-found-home'
-
-%section#not_found_search
-  %h2= t('search')
-  %p.not-found-search-label キーワードから記事を探す
-  #not-found-search-inline
+= partial :_not_found_content, locals: { requested_path: request.path_info }
 
 = partial :_recent_entries, locals: { posts: Entry.includes(:category).published.recent(7).to_a }
 

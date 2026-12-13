@@ -24,6 +24,8 @@ Capistrano は新しいリリースを公開する前に、イメージを取得
 
 `BATCH_IMAGE_DIGEST` を省略したデプロイでは、サーバーにある従来の `morygonzalez/portalshit:ruby-4.0.10` を使う。
 
+デプロイでは、新しいリリースを公開する前にテーマの Haml と SCSS から静的な 404 ページを生成する。手元で生成する場合は `rbenv exec bundle exec rake assets:build_404` を実行する。
+
 # Copyright
 
 Copyright (c) 2010 Masaki Komagata. See LICENSE for details.

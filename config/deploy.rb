@@ -127,6 +127,19 @@ namespace :deploy do
   end
   before :restart, :build_js
 
+  desc 'Build the static 404 page for the new release'
+  task :build_error_page do
+    invoke 'deploy:build_js'
+    on roles(:web) do
+      within release_path do
+        with rack_env: :production do
+          execute :rake, 'assets:build_404'
+        end
+      end
+    end
+  end
+  after :updated, :build_error_page
+
   desc 'Restart application'
   task :restart do
     on roles(:app), in: :sequence, wait: 5 do
