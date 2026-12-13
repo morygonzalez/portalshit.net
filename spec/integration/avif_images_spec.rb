@@ -30,8 +30,8 @@ describe 'Optimized images in the portalshit theme' do
     sources = picture.css('source')
     expect(sources.first['media']).to eq(sources[1]['media'])
     expect(sources.first['srcset']).to include("#{delivery}400x400,fit,avif/#{image_path} 1x")
-    expect(sources[1]['srcset']).to include("400x400,fit/#{image_path} 1x")
-    expect(picture.at_css('img')['src']).to eq("#{proxy}1000x1000,fit/#{image_path}")
+    expect(sources[1]['srcset']).to include("#{delivery}400x400,fit/#{image_path} 1x")
+    expect(picture.at_css('img')['src']).to eq("#{delivery}1000x1000,fit/#{image_path}")
   end
 
   it 'uses AVIF for generated site cards and preserves saved article images and share metadata' do
@@ -62,7 +62,7 @@ describe 'Optimized images in the portalshit theme' do
     expect(post.reload.raw_body).to include(thumbnail)
   end
 
-  it 'uses migrated image URLs on the site and compatible ones in share metadata and the feed' do
+  it 'uses the resized CDN image on the site and in the feed with original share metadata' do
     migrated = "#{delivery}1280x,avif/#{image_path}"
     post = create(:post, body: %(<img src="#{migrated}" srcset="#{migrated} 1x">))
 
@@ -79,8 +79,8 @@ describe 'Optimized images in the portalshit theme' do
     expect(enclosure['href']).to eq(image)
     expect(enclosure['type']).to eq('image/jpeg')
     image_tag = Nokogiri::HTML.fragment(feed.at_css('entry content').text).at_css('img')
-    expect(image_tag['src']).to eq("#{proxy}1280x/#{image_path}")
-    expect(image_tag['srcset']).to eq("#{proxy}1280x/#{image_path} 1x")
+    expect(image_tag['src']).to eq(migrated)
+    expect(image_tag['srcset']).to eq("#{migrated} 1x")
   end
 
   it 'uses WebP for PNG cards, gallery sources and visible article images' do
@@ -95,7 +95,7 @@ describe 'Optimized images in the portalshit theme' do
     expect(page.at_css('.pswp-gallery__item a')['href']).to eq(original)
     expect(page.at_css('.pswp-gallery__item source')['type']).to eq('image/webp')
     expect(page.at_css('.pswp-gallery__item source')['srcset']).to eq("#{delivery}259x388,webp/gallery.PNG")
-    expect(page.at_css('.pswp-gallery__item img')['src']).to eq("#{proxy}259x388/gallery.PNG")
+    expect(page.at_css('.pswp-gallery__item img')['src']).to eq("#{delivery}259x388/gallery.PNG")
     expect(page.at_css('figure img')['src']).to eq(migrated)
     expect(page.at_css('meta[property="og:image"]')['content']).to eq(original)
 
@@ -111,7 +111,7 @@ describe 'Optimized images in the portalshit theme' do
     expect(article.at_css('link[rel="enclosure"]')['type']).to eq('image/png')
     expect(article.at_css('link[rel="enclosure"]')['href']).to eq(original)
     feed_images = Nokogiri::HTML.fragment(article.at_css('content').text).css('img')
-    expect(feed_images.map { |image| image['src'] }).to include("#{proxy}1280x/gallery.PNG")
+    expect(feed_images.map { |image| image['src'] }).to include("#{delivery}1280x,webp/gallery.PNG")
   end
 
   it 'includes AVIF when generating a gallery and still extracts its cover image' do
@@ -121,7 +121,7 @@ describe 'Optimized images in the portalshit theme' do
     document = Nokogiri::HTML.fragment(gallery)
     expect(document.at_css('.pswp-gallery__item a')['href']).to eq(image)
     expect(document.at_css('picture source')['srcset']).to eq("#{delivery}259x388,avif/#{image_path}")
-    expect(document.at_css('picture img')['src']).to eq("#{proxy}259x388/#{image_path}")
+    expect(document.at_css('picture img')['src']).to eq("#{delivery}259x388/#{image_path}")
     expect(post.cover_image).to eq(image)
   end
 end

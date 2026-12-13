@@ -22,6 +22,7 @@ module Lokka
       RESOURCE_IMAGE_URL_PATTERN = %r{
         https://(?:
           resources\.portalshit\.net/|
+          images\.portalshit\.net/[^/"']+/|
           portalshit\.net/imageproxy/[^/"']+/(?:https://resources\.portalshit\.net/|(?![a-z][a-z\d+.-]*:|/))
         )
         [^"']+

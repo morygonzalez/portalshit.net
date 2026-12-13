@@ -31,3 +31,21 @@
 ヘッダー画像 30 点の AVIF 配信を確認した。代表 JPEG では既存プロキシと CDN で `200,avif` が 200 × 200、`400x400,fit,avif` が 400 × 133 になった。PNG は非可逆 WebP で配信する。代表の透過 PNG では元サイズのアルファがピクセル単位で一致し、リサイズ後も透過を確認した。フレーム・表示時間・ループの保持を確認できるまで GIF は移行対象から外す。
 
 2026年12月8日に、本番で適用した622件のうち621件を移行前の本文に戻した。適用後に編集された記事 ID 1637 は復元の対象から外した。その後、一度限りの本文移行タスクを削除した。
+
+## `/imageproxy/` の廃止
+
+2026年12月13日のDBダンプでは、保存本文内の旧URL 2,597か所（122件）を変換できた。`image_delivery:plan` は旧経路の参照をすべて対象とし、変換オプションと元画像の指定を維持する。`resources.portalshit.net` を直接参照する保存本文は対象外。
+
+1. 旧パスを開いたままレビュー済みのコードをデプロイする。本番で `LOKKA_ENV=production bundle exec rake image_delivery:plan PLAN=/path/to/private-plan.json` を実行し、URL差分と除外件数を確認する。プランには元の本文が入るため、非公開の場所に保管する。
+2. 確認済みのプランを `image_delivery:apply` に渡す。`edited` や `missing` が出た場合は現状を調べる。再度 `image_delivery:plan` を別ファイルに出力し、配信に必要な旧URLが残っていないことを確かめる。復元には同じプランを `image_delivery:rollback` に渡す。
+3. 配信中のHTMLとキャッシュを確認し、必要なキャッシュを更新する。CDN上の個々の画像URLへのリクエストは行わない。
+4. 本番の `portalshit.net` 用Nginxの旧 `location ^~ /imageproxy/` を下記に置き換え、`nginx -t` 成功後にリロードする。`images.portalshit.net` も同じ `127.0.0.1:8080` を使うので、imageproxyサービスと新ホストの設定は稼働させたままにする。旧パスに対して410を確認する。
+
+```nginx
+location = /imageproxy {
+    return 410;
+}
+location ^~ /imageproxy/ {
+    return 410;
+}
+```

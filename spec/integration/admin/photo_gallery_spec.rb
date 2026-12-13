@@ -43,7 +43,7 @@ describe '/admin/photo_gallery/render' do
       anchor['href'] == 'https://resources.portalshit.net/2.jpg'
     end
     expect(thumbnail.at_css('source')['srcset']).to eq('https://images.portalshit.net/259x388,avif/2.jpg')
-    expect(thumbnail.at_css('img')['src']).to eq('https://portalshit.net/imageproxy/259x388/2.jpg')
+    expect(thumbnail.at_css('img')['src']).to eq('https://images.portalshit.net/259x388/2.jpg')
   end
 
   it 'renders the EXIF description in the PhotoSwipe caption' do

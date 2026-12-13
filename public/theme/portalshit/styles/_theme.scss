@@ -32,7 +32,7 @@ html.light-mode {
     z-index: -1;
     pointer-events: none;
     background: url(images/background.jpg) center top / auto 100vh no-repeat;
-    background-image: image-set(url("https://portalshit.net/imageproxy/avif/https://portalshit.net/theme/portalshit/images/background.jpg") type("image/avif"), url(images/background.jpg));
+    background-image: image-set(url("https://images.portalshit.net/avif/https://portalshit.net/theme/portalshit/images/background.jpg") type("image/avif"), url(images/background.jpg));
   }
 
   body {

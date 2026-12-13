@@ -30,7 +30,7 @@
         - if @entry.images.present?
           %meta{ itemprop: :url, content: Lokka::ImageProxy.url(@entry.images.first, '350x') }
         - else
-          %meta{ itemprop: :url, content: 'https://portalshit.net/imageproxy/350x/https://portalshit.net/theme/portalshit/ogp_image.png' }
+          %meta{ itemprop: :url, content: 'https://images.portalshit.net/350x/https://portalshit.net/theme/portalshit/ogp_image.png' }
         %meta{ itemprop: :width, content: 350 }
         %meta{ itemprop: :height, content: 255 }
 
