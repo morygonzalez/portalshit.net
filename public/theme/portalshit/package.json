@@ -4,7 +4,7 @@
   "description": "",
   "main": "script.js",
   "dependencies": {
-    "dompurify": "^3.2.4",
+    "dompurify": "^3.5.0",
     "jquery": "^3.5.1",
     "marked": "^15.0.7",
     "medium-zoom": "^1.1.0",
