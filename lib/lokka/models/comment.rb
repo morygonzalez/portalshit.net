@@ -9,7 +9,7 @@ class Comment < ActiveRecord::Base
   belongs_to :parent, class_name: 'Comment', optional: true
   has_many :replies, class_name: 'Comment', foreign_key: :parent_id, dependent: :nullify
 
-  validates :name, presence: true
+  validates :name, presence: true, length: { maximum: 50 }
   validates :body, presence: true
   validates :email, presence: true
   validates_length_of :email, in: (1..40)

@@ -2,8 +2,8 @@
   #error
     .title= t('error')
     %ul
-      - @comment.errors.each do |error|
-        %li= error
+      - @comment.errors.full_messages.each do |error|
+        %li&= error
 - if disabled
   %p= t('comment.closed')
 - else

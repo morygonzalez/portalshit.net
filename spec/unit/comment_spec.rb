@@ -5,6 +5,13 @@ require 'spec_helper'
 describe Comment do
   let(:entry) { create(:post) }
 
+  it 'saves a comment with a 50-character name' do
+    name = '山' * 50
+    comment = create(:comment, entry: entry, name: name)
+
+    expect(comment.reload.name).to eq(name)
+  end
+
   it 'defaults new and database-created comments to public eligibility' do
     expect(Comment.new.private?).to be false
     comment = create(:comment, entry: entry)

@@ -1,8 +1,16 @@
 ja:
   activerecord:
     attributes:
+      comment:
+        name: 名前
       entry:
         body: 本文
+    errors:
+      models:
+        comment:
+          attributes:
+            name:
+              too_long: （%{count}文字以内で入力してください）
   all: 全て
   option: オプション
   demo: デモ

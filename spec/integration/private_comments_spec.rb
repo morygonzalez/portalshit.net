@@ -141,6 +141,18 @@ describe 'Private comment form' do
     expect(document.at_css('#comment_public')['checked']).to be_nil
     expect(Comment.count).to eq(0)
   end
+
+  it 'rejects a 51-character name and displays the length error in the comment form' do
+    payload = { check: 'check', comment: attributes_for(:comment, name: '山' * 51).except(:status) }
+
+    I18n.with_locale(:ja) do
+      expect { post entry.link, payload }.not_to change(Comment, :count)
+    end
+
+    expect(last_response).to be_ok
+    document = Nokogiri::HTML(last_response.body)
+    expect(document.at_css('#error li').text).to eq('名前 （50文字以内で入力してください）')
+  end
 end
 
 describe 'Public comment sidebars and counts' do
