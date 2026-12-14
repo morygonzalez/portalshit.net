@@ -112,6 +112,15 @@
   </div>
 </div>
 
+<div class="server-metrics">
+  <div id="bot-access-today">
+    <h3><a href="/log-aggregation/bot-access-today.txt">Bot Access Today</a></h3>
+  </div>
+  <div id="bot-access-yesterday">
+    <h3><a href="/log-aggregation/bot-access-yesterday.txt">Bot Access Yesterday</a></h3>
+  </div>
+</div>
+
 <script type="text/javascript">
   const getResponse = async (url) => {
     const response = await fetch(url);
@@ -232,11 +241,12 @@
       hiddenColumns = new Set(),
       formatters = {},
       reverse = false,
-      className = 'tsv-table'
+      className = 'tsv-table',
+      emptyMessage = 'No data'
     } = options;
 
     const lines = text.trim().split('\n');
-    if (lines.length < 2) return '<p>No data</p>';
+    if (lines.length < 2) return `<p>${escapeHtml(emptyMessage)}</p>`;
 
     const headers = lines[0].split('\t');
     const visibleIndices = headers.map((h, i) => i).filter(i => !hiddenColumns.has(headers[i]));
@@ -244,14 +254,14 @@
     if (reverse) rows.reverse();
 
     let html = `<table class="${className}"><thead><tr>`;
-    visibleIndices.forEach(i => { html += `<th>${labelMap[headers[i]] || headers[i]}</th>`; });
+    visibleIndices.forEach(i => { html += `<th>${escapeHtml(labelMap[headers[i]] || headers[i])}</th>`; });
     html += '</tr></thead><tbody>';
     rows.forEach(line => {
       const cols = line.split('\t');
       html += '<tr>';
       visibleIndices.forEach(i => {
         const val = formatters[headers[i]] ? formatters[headers[i]](cols[i]) : cols[i];
-        html += `<td>${val}</td>`;
+        html += `<td>${escapeHtml(val)}</td>`;
       });
       html += '</tr>';
     });
@@ -291,6 +301,28 @@
   };
   loadServerMetrics('today');
   loadServerMetrics('yesterday');
+
+  const loadBotAccess = async period => {
+    const panel = document.querySelector(`#bot-access-${period}`);
+    try {
+      const response = await fetch(panel.querySelector('a').href, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(response.status);
+      const text = await response.text();
+      const date = new Date(Date.now() - (period === 'yesterday' ? 24 * 60 * 60 * 1000 : 0));
+      const expectedDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(date);
+      const newline = text.indexOf('\n');
+      if (newline < 0 || text.slice(0, newline) !== expectedDate) throw new Error('Stale bot access data');
+      const html = buildTsvTable(text.slice(newline + 1), {
+        className: 'server-metrics-table',
+        emptyMessage: 'No bot requests'
+      });
+      panel.insertAdjacentHTML('beforeend', html);
+    } catch {
+      panel.insertAdjacentHTML('beforeend', '<p>Bot access data unavailable</p>');
+    }
+  };
+  loadBotAccess('today');
+  loadBotAccess('yesterday');
 </script>
 
 <style>

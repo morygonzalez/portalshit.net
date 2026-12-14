@@ -1,0 +1,26 @@
+#!/bin/bash
+set -eo pipefail
+
+case "${1:-}" in
+  today|yesterday) period=$1 ;;
+  *) echo "Usage: $0 {today|yesterday}" >&2; exit 1 ;;
+esac
+
+BIN="$(dirname "$0")"
+source "$BIN/lib/common.sh"
+
+target_date=$(TZ=Asia/Tokyo date -d "$period" +%F)
+output="$LOG_AGGREGATION_DIR/bot-access-$period.txt"
+tempfile=$(mktemp "$LOG_AGGREGATION_DIR/.bot-access-$period.XXXXXX")
+trap 'rm -f "$tempfile"' EXIT
+
+{
+  printf '%s\n' "$target_date"
+  printf 'Bot\tTotal\t2xx\t3xx\t4xx\t5xx\n'
+  read_access_logs \
+    | filter_by_date "$target_date" \
+    | awk -v target_date="$target_date" -f "$BIN/lib/bot_access.awk" \
+    | LC_ALL=C sort -t $'\t' -k2,2nr -k1,1
+} > "$tempfile"
+chmod 644 "$tempfile"
+mv -f "$tempfile" "$output"
