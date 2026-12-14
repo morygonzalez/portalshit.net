@@ -10,3 +10,4 @@ BIN="$(dirname "$0")"
 "$BIN/status_code" yesterday
 "$BIN/chat_api_count" yesterday
 "$BIN/bot_access" yesterday
+"$BIN/bot_access" 30-days

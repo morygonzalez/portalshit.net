@@ -4,22 +4,29 @@ module Lokka
   class App
     namespace '/admin' do
       get '/server-metrics/:period' do
-        halt 400 unless %w[today yesterday].include?(params[:period])
+        period = params[:period]
+        halt 400 unless %w[today yesterday 30-days].include?(period)
 
         jst_today = Time.now.getlocal('+09:00').to_date
-        target_date = case params[:period]
-                      when 'today'     then jst_today
-                      when 'yesterday' then jst_today - 1
-                      end
+        daily = period == '30-days'
+        end_date = period == 'today' ? jst_today : jst_today - 1
+        start_date = daily ? end_date - 29 : end_date
+        months = (start_date..end_date).map { |date| date.strftime('%Y-%m') }.uniq
+        first_day = start_date.iso8601
+        last_day = end_date.iso8601
 
         metrics_dir = File.join(settings.root, 'log', 'server-metrics')
-        tsv_path = File.join(metrics_dir, target_date.strftime('%Y-%m') + '.tsv')
-        halt 404 unless File.exist?(tsv_path)
-
-        lines = File.readlines(tsv_path, chomp: true)
-        header = lines.first
-        date_prefix = target_date.strftime('%Y-%m-%d')
-        filtered = lines[1..].select { |line| line.start_with?(date_prefix) }
+        header = nil
+        filtered = months.flat_map do |month|
+          path = File.join(metrics_dir, "#{month}.tsv")
+          begin
+            lines = File.readlines(path, chomp: true)
+          rescue Errno::ENOENT
+            next []
+          end
+          header ||= lines.first
+          lines.drop(1).select { |line| line[0, 10].between?(first_day, last_day) }
+        end
 
         halt 404 if filtered.empty?
 
@@ -29,18 +36,17 @@ module Lokka
           return [header, *filtered].join("\n") + "\n"
         end
 
-        # Aggregate to hourly averages
-        headers = header.split("\t")[1..-1].unshift('hour')
+        headers = header.split("\t").drop(1).unshift(daily ? 'date' : 'hour')
         numeric_indices = (1...headers.length).to_a
 
-        hourly_groups = filtered.group_by { |line| line[0, 13] } # "2026-03-19T14"
-        averaged = hourly_groups.map do |hour_prefix, rows|
+        groups = filtered.group_by { |line| line[0, daily ? 10 : 13] }
+        averaged = groups.map do |prefix, rows|
           columns = rows.map { |r| r.split("\t") }
           avg = numeric_indices.map do |i|
             values = columns.map { |c| c[i].to_f }
             (values.sum / values.size).round(2)
           end
-          [hour_prefix[11,12] + ':00', *avg].join("\t")
+          [daily ? prefix : "#{prefix[11, 2]}:00", *avg].join("\t")
         end
 
         [headers.join("\t"), *averaged].join("\n") + "\n"

@@ -16,13 +16,16 @@ function classify(user_agent, tokens, size, i) {
 }
 
 {
-  day = status = user_agent = ""
+  if (!match($0, /(^|\t)time:/)) next
+  day = substr($0, RSTART + RLENGTH, 10)
+  if (day < start_date || day > end_date) next
+
+  status = user_agent = ""
   for (i = 1; i <= NF; i++) {
-    if ($i ~ /^time:/) day = substr($i, 6, 10)
     if ($i ~ /^status:/) status = substr($i, 8)
     if ($i ~ /^useragent:/) user_agent = substr($i, 11)
   }
-  if (day != target_date || status !~ /^[1-5][0-9][0-9]$/) next
+  if (status !~ /^[1-5][0-9][0-9]$/) next
 
   bot = classify(user_agent)
   if (bot == "") next
