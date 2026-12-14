@@ -13,9 +13,9 @@ end
 
 class Entry
   after_commit do
-    next if destroyed?
+    next if destroyed? || draft?
 
-    Search.add(self) unless self.reload.draft?
+    Search.add(self)
   end
 
   def toc
