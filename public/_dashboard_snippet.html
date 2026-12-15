@@ -135,19 +135,6 @@
     "'": '&#39;'
   })[character]);
 
-  const appendReportDateRange = (panel, startDate, endDate) => {
-    const dateRange = document.createElement('span');
-    dateRange.className = 'report-date-range';
-    dateRange.textContent = `(${startDate} – ${endDate})`;
-    panel.querySelector('h3').append(' ', dateRange);
-  };
-
-  const createReportPre = () => {
-    const element = document.createElement('pre');
-    element.style.overflow = 'scroll';
-    return element;
-  };
-
   const generateElement = async identifier => {
     const panel = document.getElementById(identifier);
     const link = panel.querySelector('h3 a');
@@ -166,14 +153,13 @@
 
     let text = await response.text();
     if (is30DayReport && link.href.endsWith('-30-days.txt')) {
-      const dateLine = /^(\d{4}-\d{2}-\d{2})\t(\d{4}-\d{2}-\d{2})\n/.exec(text);
+      const dateLine = /^\d{4}-\d{2}-\d{2}\t\d{4}-\d{2}-\d{2}\n/.exec(text);
       if (!dateLine) return;
-      const [dateHeader, startDate, endDate] = dateLine;
-      appendReportDateRange(panel, startDate, endDate);
-      text = text.slice(dateHeader.length);
+      text = text.slice(dateLine[0].length);
     }
 
-    const element = createReportPre();
+    const element = document.createElement('pre');
+    element.style.overflow = 'scroll';
     element.innerHTML = createContent(text, identifier, response.headers.get('last-modified'));
     panel.append(element);
   };
@@ -241,11 +227,12 @@
       hiddenColumns = new Set(),
       formatters = {},
       reverse = false,
-      className = 'tsv-table'
+      className = 'tsv-table',
+      emptyMessage = 'No data'
     } = options;
 
     const lines = text.trim().split('\n');
-    if (lines.length < 2) return '<p>No data</p>';
+    if (lines.length < 2) return `<p>${escapeHtml(emptyMessage)}</p>`;
 
     const headers = lines[0].split('\t');
     const visibleIndices = headers.map((h, i) => i).filter(i => !hiddenColumns.has(headers[i]));
@@ -296,8 +283,6 @@
     if (!response.ok) return;
     const text = await response.text();
     const panel = document.querySelector(`#server-metrics-${period}`);
-    const dateRange = response.headers.get('x-report-date-range');
-    if (dateRange) appendReportDateRange(panel, ...dateRange.split(','));
     panel.insertAdjacentHTML('beforeend', buildTsvTable(text, serverMetricsOptions));
   };
   loadServerMetrics('today');
@@ -319,11 +304,11 @@
       const expectedDate = isRange ? `${startDate}\t${endDate}` : endDate;
       const newline = text.indexOf('\n');
       if (newline < 0 || text.slice(0, newline) !== expectedDate) throw new Error('Stale bot access data');
-      if (isRange) appendReportDateRange(panel, startDate, endDate);
-
-      const element = createReportPre();
-      element.textContent = text.slice(newline + 1);
-      panel.append(element);
+      const html = buildTsvTable(text.slice(newline + 1), {
+        className: 'server-metrics-table',
+        emptyMessage: 'No bot requests'
+      });
+      panel.insertAdjacentHTML('beforeend', html);
     } catch {
       panel.insertAdjacentHTML('beforeend', '<p>Bot access data unavailable</p>');
     }
@@ -354,6 +339,9 @@
 .server-metrics-table td:first-child {
   text-align: left;
 }
+#main .bot-access .server-metrics-table td:first-child {
+  text-align: left;
+}
 .ranking, .hit-rate, .request-time, .status-codes, .chat-api, .server-metrics, .bot-access, .error-ranking, .query-term-ranking {
   display: flex;
   flex-wrap: wrap;
@@ -370,9 +358,6 @@
 }
 #server-metrics-30-days {
   width: 100%;
-}
-.report-date-range {
-  display: inline-block;
 }
 pre {
   tab-size: 12;
