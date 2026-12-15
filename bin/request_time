@@ -19,15 +19,14 @@ process_request_time() {
   fi
 
   echo "Processing Request Time ($period)"
-  find "${LOG_DIR}" -name "access.log*" \
-    | xargs zcat -f \
+  read_access_logs \
     | filter_by_date "${period}" \
-    | grep -v 'upstream_response_time:-' \
-    | grep -vP 'request_uri:\S+\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map)(\?|	)' \
-    | grep -v 'request_uri:/imageproxy/' \
-    | grep -v 'request_uri:/api/chat/' \
+    | grep_log -v 'upstream_response_time:-' \
+    | grep_log -vP 'request_uri:\S+\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map)(\?|	)' \
+    | grep_log -v 'request_uri:/imageproxy/' \
+    | grep_log -v 'request_uri:/api/chat/' \
     | /usr/bin/gawk -f "${awk_script}" \
-    | tee "${output}"
+    | tee "${output}" || return
 
   echo "Request time saved to: ${output}"
 }

@@ -3,7 +3,7 @@
 # 定数定義
 readonly APP_DIR='/var/www/app/portalshit'
 readonly LOG_DIR=$(realpath "${APP_DIR}/log")
-readonly LOG_AGGREGATION_DIR="${APP_DIR}/public/log-aggregation"
+readonly LOG_AGGREGATION_DIR="${LOG_AGGREGATION_OUTPUT_DIR:-${APP_DIR}/public/log-aggregation}"
 readonly CONFIG_DIR="${APP_DIR}/bin/conf"
 readonly RANKING_IPS_SCRIPT="$(dirname "${BASH_SOURCE[0]}")/ranking_ips.rb"
 readonly UA_TO_IGNORE=$(cat "${CONFIG_DIR}/ua_to_ignore.txt" 2>/dev/null || echo "")
@@ -53,10 +53,26 @@ filter_logs() {
     | filter_by_date "${period}"
 }
 
+completed_30_day_range() {
+  local first_day last_day
+  last_day=$(TZ=Asia/Tokyo date -d yesterday +%F) || return
+  first_day=$(TZ=Asia/Tokyo date -d "$last_day -29 days" +%F) || return
+  printf '%s\t%s\n' "$first_day" "$last_day"
+}
+
 filter_by_date() {
   local filter_date=""
   case "$1" in
     all)
+      if [[ -n "${REPORT_30_DAY_START_DATE:-}" && -n "${REPORT_30_DAY_END_DATE:-}" ]]; then
+        awk -v start_date="$REPORT_30_DAY_START_DATE" -v end_date="$REPORT_30_DAY_END_DATE" '
+          match($0, /(^|\t)time:/) {
+            day = substr($0, RSTART + RLENGTH, 10)
+            if (day >= start_date && day <= end_date) print
+          }
+        '
+        return
+      fi
       filter_date="*"
       ;;
     today|yesterday)

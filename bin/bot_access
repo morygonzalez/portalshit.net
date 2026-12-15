@@ -10,8 +10,8 @@ BIN="$(dirname "$0")"
 source "$BIN/lib/common.sh"
 
 if [ "$period" = "30-days" ]; then
-  end_date=$(TZ=Asia/Tokyo date -d yesterday +%F)
-  start_date=$(TZ=Asia/Tokyo date -d "$end_date -29 days" +%F)
+  date_range=$(completed_30_day_range)
+  read -r start_date end_date <<< "$date_range"
 else
   end_date=$(TZ=Asia/Tokyo date -d "$period" +%F)
   start_date=$end_date

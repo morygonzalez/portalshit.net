@@ -31,6 +31,7 @@ module Lokka
         halt 404 if filtered.empty?
 
         content_type 'text/tab-separated-values'
+        response.headers['x-report-date-range'] = "#{first_day},#{last_day}" if daily
 
         if params[:raw]
           return [header, *filtered].join("\n") + "\n"

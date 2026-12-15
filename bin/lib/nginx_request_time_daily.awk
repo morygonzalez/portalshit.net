@@ -18,6 +18,7 @@ END{
   printf "Date\tAvg(ms)\tMed(ms)\tMax(ms)\t<50ms\t50-99ms\t100-199ms\t200-999ms\t>=1000ms\tCount\n"
 
   m=asorti(days,sorted_d)
+  if (m == 0) exit
   grand_sum=0
   grand_count=0
   for(i=m;i>=1;i--){
@@ -33,7 +34,7 @@ END{
     for(bucket in buckets[d]) grand_buckets[bucket]+=buckets[d][bucket]
   }
 
-  grand_avg=(grand_count>0?grand_sum/grand_count:0)
+  grand_avg=grand_sum/grand_count
   # collect all values for grand median
   k=0; for(d in vals) for(j in vals[d]) all[++k]=vals[d][j]
   n=asort(all)

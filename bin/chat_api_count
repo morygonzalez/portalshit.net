@@ -17,12 +17,11 @@ process_chat_api_count() {
   fi
 
   echo "Processing Chat API Count ($period)"
-  find "${LOG_DIR}" -name "access.log*" \
-    | xargs zcat -f \
+  read_access_logs \
     | filter_by_date "${period}" \
-    | grep 'request_uri:/api/chat/' \
+    | grep_log 'request_uri:/api/chat/' \
     | /usr/bin/gawk -f "${awk_script}" \
-    | tee "${output}"
+    | tee "${output}" || return
 
   echo "Chat API count saved to: ${output}"
 }

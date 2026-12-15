@@ -8,13 +8,14 @@ process_referer_ranking() {
   local output="${LOG_AGGREGATION_DIR}/referer-ranking-${period}.txt"
 
   echo "Processing Referer Ranking ($period)"
+  # head で入力を打ち切ると、sort の SIGPIPE が pipefail で集計失敗扱いになることがある。
   filter_logs "$period" \
     | awk -F'\t' '{print $12}' \
     | sed -e 's/referer://' \
-    | grep -Ev '(^-$|portalshit\.net)' \
-    | sort | uniq -c | sort -nr | head -100 \
+    | grep_log -Ev '(^-$|portalshit\.net)' \
+    | sort | uniq -c | sort -nr | awk 'NR<=100' \
     | sed -e 's/^[[:space:]]*//' -e '/^[0-9].$/d' \
-    | tee "${output}"
+    | tee "${output}" || return
 
   echo "Referer ranking saved to: ${output}"
 }

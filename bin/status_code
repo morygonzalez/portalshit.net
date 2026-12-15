@@ -18,13 +18,12 @@ process_status_code() {
   esac
 
   echo "Processing Status Code ($period)"
-  find "${LOG_DIR}" -name "access.log*" \
-    | xargs zcat -f \
+  read_access_logs \
     | filter_by_date "${period}" \
-    | grep -vP 'request_uri:\S+\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map)(\?|	)' \
-    | grep -v 'request_uri:/imageproxy/' \
+    | grep_log -vP 'request_uri:\S+\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map)(\?|	)' \
+    | grep_log -v 'request_uri:/imageproxy/' \
     | /usr/bin/gawk -f "${awk_script}" \
-    | tee "${output}"
+    | tee "${output}" || return
 
   echo "Status code saved to: ${output}"
 }

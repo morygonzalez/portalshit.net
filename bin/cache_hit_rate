@@ -18,12 +18,11 @@ process_cache_hit_rate() {
   esac
 
   echo "Processing Cache Hit Rate ($period)"
-  find "${LOG_DIR}" -name "access.log*" \
-    | xargs zcat -f \
+  read_access_logs \
     | filter_by_date "${period}" \
-    | grep 'cache_status:' | grep -v 'cache_status:-' \
+    | grep_log 'cache_status:' | grep_log -v 'cache_status:-' \
     | /usr/bin/gawk -f "${awk_script}" \
-    | tee "${output}"
+    | tee "${output}" || return
 
   echo "Cache hit rate saved to: ${output}"
 }

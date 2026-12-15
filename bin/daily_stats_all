@@ -1,16 +1,57 @@
 #!/bin/bash
+set -o pipefail
 
 BIN="$(dirname "$0")"
+source "$BIN/lib/common.sh"
 
-# GA supplies at most 30 rows; filtering them can leave fewer than 30 articles.
-/usr/bin/docker start -a ga-data-fetch-30d \
-  | awk -v input_format=ranking -f "$BIN/lib/access_ranking.awk" \
-  | sort -nr \
-  | tee /var/www/app/portalshit/public/log-aggregation/access-ranking-all.txt
-"$BIN/referer_ranking" all
-"$BIN/client_error_ranking" all
-"$BIN/cache_hit_rate" all
-"$BIN/request_time" all
-"$BIN/status_code" all
-"$BIN/chat_api_count" all
-"$BIN/ip_to_ignore" --update
+date_range=$(completed_30_day_range) || exit 1
+read -r start_date end_date <<< "$date_range"
+
+# 集計が成功するまで公開中のファイルを上書きしないよう、一時ディレクトリに出力する。
+work_dir=$(mktemp -d "$LOG_AGGREGATION_DIR/.daily-stats.XXXXXX") || exit 1
+trap 'rm -rf "$work_dir"' EXIT
+
+publish_report() {
+  local report=$1
+  local legacy_file="$work_dir/$report-all.txt"
+  local dated_file="$work_dir/$report-30-days.txt"
+
+  { printf '%s\n' "$date_range" && cat "$legacy_file"; } > "$dated_file" \
+    && chmod 644 "$legacy_file" "$dated_file" \
+    && mv -f "$legacy_file" "$dated_file" "$LOG_AGGREGATION_DIR/"
+}
+
+aggregate_log_reports() {
+  local script=$1
+  shift
+
+  LOG_AGGREGATION_OUTPUT_DIR="$work_dir" \
+    REPORT_30_DAY_START_DATE="$start_date" REPORT_30_DAY_END_DATE="$end_date" \
+    bash -o pipefail "$BIN/$script" all || return
+
+  local report
+  for report in "$@"; do
+    publish_report "$report" || return
+  done
+}
+
+aggregate_access_ranking() {
+  # GA supplies at most 30 rows; filtering them can leave fewer than 30 articles.
+  /usr/bin/docker start -a ga-data-fetch-30d \
+    | awk -v input_format=ranking -f "$BIN/lib/access_ranking.awk" \
+    | sort -nr \
+    | tee "$work_dir/access-ranking-all.txt" || return
+
+  publish_report access-ranking
+}
+
+failed=0
+aggregate_access_ranking || failed=1
+aggregate_log_reports referer_ranking referer-ranking || failed=1
+aggregate_log_reports client_error_ranking client-error-404-path-ranking client-error-other-path-ranking || failed=1
+aggregate_log_reports cache_hit_rate cache-hit-rate || failed=1
+aggregate_log_reports request_time nginx-request-time || failed=1
+aggregate_log_reports status_code nginx-status-codes || failed=1
+aggregate_log_reports chat_api_count chat-api-count || failed=1
+"$BIN/ip_to_ignore" --update || failed=1
+exit "$failed"
