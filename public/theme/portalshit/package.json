@@ -5,7 +5,7 @@
   "main": "script.js",
   "dependencies": {
     "dompurify": "^3.2.4",
-    "jquery": "^3.5.1",
+    "jquery": "^4.0.0",
     "marked": "^15.0.7",
     "medium-zoom": "^1.1.0",
     "photoswipe-dynamic-caption-plugin": "^1.2.7",
