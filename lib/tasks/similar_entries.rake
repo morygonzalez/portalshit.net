@@ -151,7 +151,7 @@ namespace :similar_entries do
 
   desc 'Compute cosine similarities and update similarities table'
   task :compute_similarities do
-    require 'numo/narray'
+    require 'numo/narray/alt'
 
     stale_ids = SimilarEntriesTask.stale_entry_ids
     puts "Computing similarities for #{stale_ids.count} entries..."
