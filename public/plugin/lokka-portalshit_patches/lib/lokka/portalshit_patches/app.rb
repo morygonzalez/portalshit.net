@@ -7,13 +7,26 @@ module Lokka
       bg_config_path = File.expand_path('../../../config.yml', __dir__)
       load_bg_images = -> { YAML.load_file(bg_config_path).fetch('header_bg') }
       startup_bg_images = load_bg_images.call unless development?
+      set :header_bg_images, -> { startup_bg_images || load_bg_images.call }
+      image_url = ->(mode, image) {
+        name = CGI.escapeURIComponent(image.fetch('name'))
+        "https://resources.portalshit.net/theme-images/header-bg-#{mode}-#{name}.jpg"
+      }
+      set :header_bg_candidates, -> {
+        header_bg_images.to_h do |mode, images|
+          candidates = images.map do |image|
+            jpeg = image_url.call(mode, image)
+            { jpeg: jpeg, avif: ImageProxy.avif_url(jpeg) }
+          end
+          [mode, candidates]
+        end
+      }
       set :header_bg_params, -> {
-        bg_images = startup_bg_images || load_bg_images.call
+        bg_images = header_bg_images
         dark_image = bg_images['dark'].sample
         light_image = bg_images['light'].sample
         image_urls = { dark: dark_image, light: light_image }.to_h do |mode, image|
-          name = CGI.escapeURIComponent(image.fetch('name'))
-          [mode, "https://resources.portalshit.net/theme-images/header-bg-#{mode}-#{name}.jpg"]
+          [mode, image_url.call(mode, image)]
         end
         avif_urls = image_urls.transform_values { |url| ImageProxy.avif_url(url) }
         {

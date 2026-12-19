@@ -1,5 +1,5 @@
 !!! 5
-%html{ lang: 'ja' }
+%html{ lang: 'ja', style: header_style }
   %head
     %meta{ charset: 'utf-8' }
     %meta{ name: 'viewport', content: 'width=device-width, initial-scale=1' }
@@ -7,10 +7,32 @@
     %meta{ name: 'color-scheme', content: 'light dark' }
     %title ページが見つかりませんでした - portal shit!
     %link{ rel: 'icon', href: '/theme/portalshit/favicon.ico' }
+    %script{ 'data-header-candidates': header_candidates.to_json }
+      :plain
+        (() => {
+          const candidates = JSON.parse(document.currentScript.dataset.headerCandidates);
+          const style = document.documentElement.style;
+          const supportsImageSet = CSS.supports('background-image', 'image-set(url("") type("image/avif"))');
+          for (const mode of ['light', 'dark']) {
+            const images = candidates[mode];
+            const image = images[Math.floor(Math.random() * images.length)];
+            style.setProperty(`--header-bg-${mode}`, `url("${image.jpeg}")`);
+            style.setProperty(`--header-bg-${mode}-avif`, `url("${image.avif || image.jpeg}")`);
+
+            const avif = supportsImageSet && image.avif;
+            const preload = document.createElement('link');
+            preload.rel = 'preload';
+            preload.as = 'image';
+            preload.type = avif ? 'image/avif' : 'image/jpeg';
+            preload.media = `(prefers-color-scheme: ${mode})`;
+            preload.href = avif || image.jpeg;
+            document.head.append(preload);
+          }
+        })();
     %link{ rel: 'stylesheet', href: stylesheet }
     %link{ rel: 'stylesheet', href: 'https://use.fontawesome.com/releases/v5.15.4/css/all.css' }
   %body
-    %header#header{ style: header_style }
+    %header#header
       #header-inner
         = haml :'theme/portalshit/_site_title', layout: false, locals: { site_title: 'portal shit!', entry_page: false }
     %main#content.hfeed

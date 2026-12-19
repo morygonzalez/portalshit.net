@@ -138,7 +138,8 @@ module Lokka
       I18n.with_locale(:ja) do
         haml :'theme/portalshit/static_404', layout: false, locals: {
           stylesheet: stylesheet,
-          header_style: settings.header_bg_params.fetch(:style)
+          header_style: settings.header_bg_params.fetch(:style),
+          header_candidates: settings.header_bg_candidates
         }
       end
     end
