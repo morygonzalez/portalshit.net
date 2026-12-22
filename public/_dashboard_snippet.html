@@ -36,13 +36,13 @@
 </div>
 <div class="request-time">
   <div id="nginx-request-time-today">
-    <h3><a href="/log-aggregation/nginx-request-time-today.txt">Nginx Request Time Today</a></h3>
+    <h3><a href="/log-aggregation/nginx-request-time-today.txt">Nginx Upstream Response Time Today</a></h3>
   </div>
   <div id="nginx-request-time-yesterday">
-    <h3><a href="/log-aggregation/nginx-request-time-yesterday.txt">Nginx Request Time Yesterday</a></h3>
+    <h3><a href="/log-aggregation/nginx-request-time-yesterday.txt">Nginx Upstream Response Time Yesterday</a></h3>
   </div>
   <div id="nginx-request-time-30-days">
-    <h3><a href="/log-aggregation/nginx-request-time-30-days.txt">Nginx Request Time Last 30 Days</a></h3>
+    <h3><a href="/log-aggregation/nginx-request-time-30-days.txt">Nginx Upstream Response Time Last 30 Days</a></h3>
   </div>
 </div>
 <div class="status-codes">
@@ -94,13 +94,13 @@
 </div>
 <div class="hit-rate">
   <div id="cache-hit-rate-today">
-    <h3><a href="/log-aggregation/cache-hit-rate-today.txt">Cache Hit Rate Today</a></h3>
+    <h3><a href="/log-aggregation/cache-hit-rate-today.txt">Nginx Cache Hit Rate Today</a></h3>
   </div>
   <div id="cache-hit-rate-yesterday">
-    <h3><a href="/log-aggregation/cache-hit-rate-yesterday.txt">Cache Hit Rate Yesterday</a></h3>
+    <h3><a href="/log-aggregation/cache-hit-rate-yesterday.txt">Nginx Cache Hit Rate Yesterday</a></h3>
   </div>
   <div id="cache-hit-rate-30-days">
-    <h3><a href="/log-aggregation/cache-hit-rate-30-days.txt">Cache Hit Rate Last 30 Days</a></h3>
+    <h3><a href="/log-aggregation/cache-hit-rate-30-days.txt">Nginx Cache Hit Rate Last 30 Days</a></h3>
   </div>
 </div>
 <div class="chat-api">
@@ -256,13 +256,14 @@
   };
 
   // Server Metrics
-  const suffixFormatter = (suffix) => (v) => `${v} ${suffix}`;
+  const suffixFormatter = (suffix) => (v) => v === 'NA' || v === '' || v == null ? '—' : `${v} ${suffix}`;
   const serverMetricsOptions = {
     labelMap: {
       hour: 'Hour', date: 'Date', load_1m: 'Load 1m', load_5m: 'Load 5m', load_15m: 'Load 15m',
       cpu_user: 'CPU User%', cpu_system: 'CPU Sys%', cpu_idle: 'CPU Idle%',
       mem_total_mb: 'Mem Total', mem_used_mb: 'Mem Used', mem_available_mb: 'Mem Avail',
       swap_total_mb: 'Swap Total', swap_used_mb: 'Swap Used',
+      swap_in_pages_per_sec: 'Swap In', swap_out_pages_per_sec: 'Swap Out',
       disk_used_gb: 'Disk Used', disk_avail_gb: 'Disk Avail', disk_use_pct: 'Disk%'
     },
     hiddenColumns: new Set(['disk_used_gb', 'disk_avail_gb', 'disk_use_pct']),
@@ -273,6 +274,8 @@
       mem_available_mb: suffixFormatter('MB'),
       swap_total_mb: suffixFormatter('MB'),
       swap_used_mb: suffixFormatter('MB'),
+      swap_in_pages_per_sec: suffixFormatter('pages/s'),
+      swap_out_pages_per_sec: suffixFormatter('pages/s'),
     },
     className: 'server-metrics-table'
   };
@@ -304,6 +307,18 @@
       const expectedDate = isRange ? `${startDate}\t${endDate}` : endDate;
       const newline = text.indexOf('\n');
       if (newline < 0 || text.slice(0, newline) !== expectedDate) throw new Error('Stale bot access data');
+      // Same date and UA classifier as the bot report; no estimate of verified humans.
+      try {
+        const trafficUrl = panel.querySelector('a').href.replace('bot-access-', 'traffic-breakdown-');
+        const trafficResponse = await fetch(trafficUrl, { cache: 'no-cache' });
+        if (trafficResponse.ok) {
+          const trafficText = await trafficResponse.text();
+          const firstNewline = trafficText.indexOf('\n');
+          if (firstNewline >= 0 && trafficText.slice(0, firstNewline) === expectedDate) {
+            panel.insertAdjacentHTML('beforeend', buildTsvTable(trafficText.slice(firstNewline + 1), { className: 'server-metrics-table' }));
+          }
+        }
+      } catch { /* Keep the bot report available if the breakdown is missing. */ }
       const html = buildTsvTable(text.slice(newline + 1), {
         className: 'server-metrics-table',
         emptyMessage: 'No bot requests'
