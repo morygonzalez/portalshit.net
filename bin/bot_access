@@ -18,7 +18,10 @@ else
 fi
 output="$LOG_AGGREGATION_DIR/bot-access-$period.txt"
 tempfile=$(mktemp "$LOG_AGGREGATION_DIR/.bot-access-$period.XXXXXX")
-trap 'rm -f "$tempfile"' EXIT
+summary_output="$LOG_AGGREGATION_DIR/traffic-breakdown-$period.txt"
+summary=$(mktemp "$LOG_AGGREGATION_DIR/.traffic-breakdown-$period.XXXXXX")
+summary_body=$(mktemp "$LOG_AGGREGATION_DIR/.traffic-breakdown-body-$period.XXXXXX")
+trap 'rm -f "$tempfile" "$summary" "$summary_body"' EXIT
 
 {
   if [ "$period" = "30-days" ]; then
@@ -28,8 +31,17 @@ trap 'rm -f "$tempfile"' EXIT
   fi
   printf 'Bot\tTotal\t2xx\t3xx\t4xx\t5xx\n'
   read_access_logs \
-    | LC_ALL=C awk -v start_date="$start_date" -v end_date="$end_date" -f "$BIN/lib/bot_access.awk" \
+    | LC_ALL=C awk -v start_date="$start_date" -v end_date="$end_date" -v summary_file="$summary_body" -f "$BIN/lib/bot_access.awk" \
     | LC_ALL=C sort -t $'\t' -k2,2nr -k1,1
 } > "$tempfile"
-chmod 644 "$tempfile"
+{
+  if [ "$period" = "30-days" ]; then
+    printf '%s\t%s\n' "$start_date" "$end_date"
+  else
+    printf '%s\n' "$end_date"
+  fi
+  cat "$summary_body"
+} > "$summary"
+chmod 644 "$tempfile" "$summary"
 mv -f "$tempfile" "$output"
+mv -f "$summary" "$summary_output"
