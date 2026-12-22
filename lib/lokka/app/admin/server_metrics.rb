@@ -16,41 +16,50 @@ module Lokka
         last_day = end_date.iso8601
 
         metrics_dir = File.join(settings.root, 'log', 'server-metrics')
-        header = nil
+        # v2 adds swap I/O; old monthly files remain untouched.
+        headers = []
         filtered = months.flat_map do |month|
-          path = File.join(metrics_dir, "#{month}.tsv")
-          begin
-            lines = File.readlines(path, chomp: true)
-          rescue Errno::ENOENT
-            next []
+          [month, "#{month}-v2"].flat_map do |stem|
+            path = File.join(metrics_dir, "#{stem}.tsv")
+            begin
+              lines = File.readlines(path, chomp: true)
+            rescue Errno::ENOENT
+              next []
+            end
+            next [] if lines.empty?
+
+            file_headers = lines.shift.split("\t")
+            headers |= file_headers
+            lines.filter_map do |line|
+              next unless line[0, 10].between?(first_day, last_day)
+
+              file_headers.zip(line.split("\t", -1)).to_h
+            end
           end
-          header ||= lines.first
-          lines.drop(1).select { |line| line[0, 10].between?(first_day, last_day) }
-        end
+        end.sort_by { |row| row['timestamp'] }
 
         halt 404 if filtered.empty?
+
+        headers |= %w[swap_in_pages_per_sec swap_out_pages_per_sec]
 
         content_type 'text/tab-separated-values'
         response.headers['x-report-date-range'] = "#{first_day},#{last_day}" if daily
 
         if params[:raw]
-          return [header, *filtered].join("\n") + "\n"
+          return [headers.join("\t"), *filtered.map { |row| headers.map { |key| row[key] || 'NA' }.join("\t") }].join("\n") + "\n"
         end
 
-        headers = header.split("\t").drop(1).unshift(daily ? 'date' : 'hour')
-        numeric_indices = (1...headers.length).to_a
-
-        groups = filtered.group_by { |line| line[0, daily ? 10 : 13] }
+        metric_headers = headers.drop(1)
+        groups = filtered.group_by { |row| row.fetch('timestamp')[0, daily ? 10 : 13] }
         averaged = groups.map do |prefix, rows|
-          columns = rows.map { |r| r.split("\t") }
-          avg = numeric_indices.map do |i|
-            values = columns.map { |c| c[i].to_f }
-            (values.sum / values.size).round(2)
+          avg = metric_headers.map do |key|
+            values = rows.filter_map { |row| Float(row[key], exception: false) }
+            values.empty? ? 'NA' : (values.sum / values.size).round(2)
           end
           [daily ? prefix : "#{prefix[11, 2]}:00", *avg].join("\t")
         end
 
-        [headers.join("\t"), *averaged].join("\n") + "\n"
+        [[daily ? 'date' : 'hour', *metric_headers].join("\t"), *averaged].join("\n") + "\n"
       end
     end
   end

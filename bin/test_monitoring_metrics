@@ -1,0 +1,40 @@
+#!/bin/bash
+# Run from any directory: bash bin/test_monitoring_metrics
+set -euo pipefail
+export LC_ALL=C
+BIN="$(cd "$(dirname "$0")" && pwd)"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# Two unequal groups: first 100 samples (1..100 ms), second single 1000 ms.
+# The ALL percentiles must use all 101 samples, not averages of group percentiles.
+awk 'BEGIN {
+  for (i=1;i<=100;i++) printf "time:2026-12-20T00:00:00+09:00\tupstream_response_time:%.3f\n", i/1000
+  print "time:2026-12-21T01:00:00+09:00\tupstream_response_time:1.000"
+}' > "$tmp/times"
+for period in hourly daily; do
+  script="$BIN/lib/nginx_request_time_$period.awk"
+  gawk -f "$script" "$tmp/times" > "$tmp/result"
+  awk -F '\t' '
+    NR==1 { if ($10!="Count" || $11!="P95(ms)" || $12!="P99(ms)") exit 1 }
+    $10==100 { if ($11!=95 || $12!=99) exit 1; hundred=1 }
+    $10==1 { if ($11!=1000 || $12!=1000) exit 1; single=1 }
+    $1=="ALL" { if ($10!=101 || $11!=96 || $12!=100) exit 1; all=1 }
+    END { if (!hundred || !single || !all) exit 1 }
+  ' "$tmp/result"
+  gawk -f "$script" /dev/null > "$tmp/empty"
+  test "$(wc -l < "$tmp/empty")" -eq 1
+done
+
+printf '%s\n' \
+  $'time:2026-12-21T00:00:00+09:00\tstatus:200\tuseragent:Mozilla/5.0 Chrome/131.0' \
+  $'time:2026-12-21T00:00:00+09:00\tstatus:404\tuseragent:Googlebot' \
+  $'time:2026-12-21T00:00:00+09:00\tstatus:200\tuseragent:curl/8' \
+  $'time:2026-12-21T00:00:00+09:00\tstatus:200\tuseragent:Mozilla/5.0 Chrome/131.0 Googlebot' \
+  $'time:2026-12-20T00:00:00+09:00\tstatus:200\tuseragent:Googlebot' \
+  | awk -v start_date=2026-12-21 -v end_date=2026-12-21 -v summary_file="$tmp/traffic" -f "$BIN/lib/bot_access.awk" > "$tmp/bots"
+printf 'Googlebot\t2\t1\t0\t1\t0\n' > "$tmp/expected-bots"
+printf 'Category\tTotal\nDetected bots\t2\nBrowser-like (unverified)\t1\nOther/unknown\t1\nALL\t4\n' > "$tmp/expected-traffic"
+diff -u "$tmp/expected-bots" "$tmp/bots"
+diff -u "$tmp/expected-traffic" "$tmp/traffic"
+echo 'Monitoring aggregation tests passed.'

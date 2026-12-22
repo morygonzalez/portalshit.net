@@ -28,6 +28,14 @@ function classify(user_agent, tokens, size, i) {
   if (status !~ /^[1-5][0-9][0-9]$/) next
 
   bot = classify(user_agent)
+  requests++
+  if (bot != "") {
+    bot_requests++
+  } else if (user_agent ~ /^Mozilla\// && user_agent ~ /(Chrome|Chromium|CriOS|Firefox|FxiOS|Safari|Edg)\//) {
+    browser_like++
+  } else {
+    other_requests++
+  }
   if (bot == "") next
 
   total[bot]++
@@ -35,6 +43,14 @@ function classify(user_agent, tokens, size, i) {
 }
 
 END {
+  if (summary_file != "") {
+    print "Category", "Total" > summary_file
+    print "Detected bots", bot_requests+0 > summary_file
+    print "Browser-like (unverified)", browser_like+0 > summary_file
+    print "Other/unknown", other_requests+0 > summary_file
+    print "ALL", requests+0 > summary_file
+    close(summary_file)
+  }
   for (bot in total) {
     print bot, total[bot], statuses[bot, 2]+0, statuses[bot, 3]+0, statuses[bot, 4]+0, statuses[bot, 5]+0
   }
