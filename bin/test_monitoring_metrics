@@ -15,11 +15,18 @@ awk 'BEGIN {
 for period in hourly daily; do
   script="$BIN/lib/nginx_request_time_$period.awk"
   gawk -f "$script" "$tmp/times" > "$tmp/result"
-  awk -F '\t' '
-    NR==1 { if ($10!="Count" || $11!="P95(ms)" || $12!="P99(ms)") exit 1 }
-    $10==100 { if ($11!=95 || $12!=99) exit 1; hundred=1 }
-    $10==1 { if ($11!=1000 || $12!=1000) exit 1; single=1 }
-    $1=="ALL" { if ($10!=101 || $11!=96 || $12!=100) exit 1; all=1 }
+  case "$period" in
+    hourly) label=Hour ;;
+    daily) label=Date ;;
+  esac
+  awk -F '\t' -v label="$label" '
+    NF!=7 { exit 1 }
+    NR==1 {
+      if ($0!=label "\tAvg(ms)\tMed(ms)\tP95(ms)\tP99(ms)\tMax(ms)\tCount") exit 1
+    }
+    $7==100 { if ($4!=95 || $5!=99 || $6!=100) exit 1; hundred=1 }
+    $7==1 { if ($4!=1000 || $5!=1000 || $6!=1000) exit 1; single=1 }
+    $1=="ALL" { if ($4!=96 || $5!=100 || $6!=1000 || $7!=101) exit 1; all=1 }
     END { if (!hundred || !single || !all) exit 1 }
   ' "$tmp/result"
   gawk -f "$script" /dev/null > "$tmp/empty"
