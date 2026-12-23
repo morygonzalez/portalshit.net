@@ -2,21 +2,19 @@
 
 ## 作業フロー
 
-作業環境によってフローが分岐する。詳細は `.claude/rules/work-environment.md` を参照。
+### ユーザーが作業ツリーを直接確認できる場合
 
-### ユーザーの端末内で作業する場合（基本フロー）
+1. 修正方針を提示し、ユーザーの承認を得る。
+2. 実装し、確認結果を添えてユーザーにレビュー・動作確認を依頼する。
+3. 承認後にコミットする。プッシュ・デプロイは依頼の範囲に応じて行う。
 
-1. ユーザーから作業を依頼される
-2. **修正方針を提示してユーザーの承認を得る**（実装前）
-3. 実装する
-4. **ユーザーがレビュー・動作確認をして承認する**（コミット前）
-5. コミットしてデプロイする
+端末上で Ruby のコマンドを実行するときは、`rbenv exec bundle exec` を使う（例 `rbenv exec bundle exec rake`）。
 
-動作確認が必要な変更（新機能・バグ修正・設定変更など）は、ユーザーの承認なしにコミット・デプロイしないこと。
+### ユーザーの確認にリモートブランチが必要な場合
 
-### Claude が用意した仮想環境で作業する場合
+作業ブランチを作成し、実装・確認後にコミットしてプッシュする。プッシュ後にブランチ名を伝え、レビュー・動作確認を依頼する。
 
-ユーザーが手元で動作確認するには `git pull` が必要なため、ブランチを切って作業し、実装後にコミット・プッシュまで完了させる。プッシュ後にユーザーへレビュー・動作確認を依頼する。
+プルリクエストは、いずれの環境でもユーザーから明示的に依頼された場合に作成する。
 
 ## システム構成
 
@@ -27,7 +25,7 @@
 - **ORM**: ActiveRecord
 - **アプリケーションサーバー**: Puma
 - **全文検索**: tantiny
-- **フロントエンド**: ほとんど Sinatra + Slim だが、一部で Node.js + React を利用
+- **フロントエンド**: 主に Sinatra + Haml だが、一部で Node.js + React を利用
     - public/plugin/lokka-archives
     - public/plugin/lokka-activity_tracker
     - public/theme/portalshit
@@ -40,23 +38,14 @@
 - `bin/` — シェルスクリプト系バッチ処理
 - `lib/tasks/` — rake タスク
 
-## Docker
+## 開発・運用手順
 
-- イメージ: `morygonzalez/portalshit:latest`（Docker Hub）
-- プロダクションでの用途:
-  - **デプロイ時**: MeCab ユーザー辞書（`userdic.dic`）をイメージからコピー（`deploy:compile_userdic` タスク）
-  - **cron**: 検索インデックス更新・類似記事更新などのバッチ処理（`bin/run_update_search_index` 等）
-- プロダクションではホスト側の `.env`、`database.yml`、アプリコード等を `-v` でマウントして実行するため、イメージ自体にシークレットを含める必要はない
-- CircleCI は Dockerfile の `ci` ステージを使う。CI 用イメージには Ruby、Bundler、ネイティブ拡張のビルドに必要なツールを含め、アプリの gem は各ジョブでチェックアウトした `Gemfile.lock` に従ってインストールする。
-- CI 用イメージを更新するときは `docker buildx build --platform linux/amd64 --target ci --tag morygonzalez/portalshit:ci-ruby-4.0.10 --push .` を実行し、`.circleci/config.yml` で指定するタグを先に公開する。アプリの gem 更新だけなら CI 用イメージの再ビルドは不要。
-
-- 本番用イメージはルートとプラグインの `Gemfile` を使い、`Gemfile.lock` を固定して gem をインストールする。
-
-## cron
-
-- 設定ファイル: `config/crontab`
-- デプロイ時にサーバーへ自動反映される
-- 新規タスク追加時は `config/crontab` を編集するだけでよい
+- [ローカル開発環境と翻訳の確認](docs/development/local-development.md)
+- [テーマの CSS と JavaScript のビルド](docs/development/theme-assets.md)
+- [本番環境と cron の設定](docs/runbooks/production-environment.md)
+- [本番デプロイ](docs/runbooks/deploy.md)
+- [ローカル MySQL へのバックアップ復元](docs/runbooks/data-import.md)
+- [アプリ・CI 用 Docker イメージの公開](docs/runbooks/docker-images.md)
 
 ## 公開サイトのデザイン
 

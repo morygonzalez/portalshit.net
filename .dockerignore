@@ -12,6 +12,8 @@ tmp
 coverage
 .sass-cache
 .claude
+docs/development
+docs/runbooks
 .local
 spec
 .github
