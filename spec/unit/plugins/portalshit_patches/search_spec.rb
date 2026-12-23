@@ -3,9 +3,7 @@
 require 'spec_helper'
 
 RSpec.describe Search do
-  # Tantiny::Index は開くたびにファイルディスクリプタと mmap を消費するので、
-  # 1 プロセスに 1 つだけであることを固定する。以前は Sinatra の
-  # set :search_index に proc を渡しており、参照するたびに開き直る形だった。
+  # Tantiny::Index を開くたびにファイルディスクリプタと mmap を消費する。
   describe '.index' do
     around do |example|
       Search.instance_variable_set(:@index, nil)

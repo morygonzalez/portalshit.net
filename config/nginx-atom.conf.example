@@ -1,4 +1,4 @@
-# Install in the HTTPS server. Remove the old Atom loopback listener.
+# Install in the HTTPS server.
 location = /index.atom {
     proxy_pass http://puma;
     proxy_cache off;

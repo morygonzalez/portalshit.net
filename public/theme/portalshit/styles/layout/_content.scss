@@ -419,8 +419,7 @@ $article-body-max-width: 780px;
           margin-bottom: 1em;
         }
 
-        // 単一の本文画像だけを本文の余白からはみ出させる。キャプションは本文幅を保ち、
-        // 複数列の画像グループは従来どおり本文幅に収める。
+        // 単一画像だけを画面幅に広げ、キャプションと画像グループは本文幅に収める。
         figure:not(.one-column):not(.two-column):not(.three-column) > img {
           display: block;
           width: 100vw;

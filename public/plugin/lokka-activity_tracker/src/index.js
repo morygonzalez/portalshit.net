@@ -8,7 +8,6 @@ import { parseI18n } from './i18n'
 import { initRangeFilters } from './activityRangeFilters'
 
 function initActivityTracker() {
-  // Render full activity page
   const activityRoot = document.getElementById('activity-root')
   if (activityRoot) {
     const activityHash = activityRoot.dataset.activityHash
@@ -18,7 +17,6 @@ function initActivityTracker() {
     )
   }
 
-  // Render monthly stats chart on activities index page
   const monthlyStatsRoot = document.getElementById('monthly-stats-chart')
   if (monthlyStatsRoot) {
     const i18n = parseI18n(monthlyStatsRoot)
@@ -29,9 +27,7 @@ function initActivityTracker() {
     )
   }
 
-  // Render embedded activities
   document.querySelectorAll('.activity-embed').forEach((element) => {
-    // Skip if already rendered
     if (element.dataset.rendered) return
 
     const activityHash = element.dataset.activityHash
@@ -42,14 +38,12 @@ function initActivityTracker() {
     element.dataset.rendered = 'true'
   })
 
-  // Initialize range filters (distance / elevation sliders)
   const rangeFiltersRoot = document.getElementById('activity-range-filters')
   if (rangeFiltersRoot) {
     initRangeFilters(rangeFiltersRoot)
   }
 }
 
-// Run initialization when DOM is ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initActivityTracker)
 } else {

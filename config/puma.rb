@@ -22,25 +22,14 @@ if ENV['RACK_ENV'] == 'production'
 
   worker_timeout 20
 
-  # メモリ 2GB のサーバーに Lokka を 2 本同居させているため、worker は 1 本に絞る。
-  # CPU は常時 99% アイドルなので worker を増やす意味がなく、worker 1 本ぶんの
-  # RSS（実測 300〜440MB）を解放するほうが効果が大きい。同時処理数は
-  # workers 1 × threads 8 = 8 で、以前の workers 2 × threads 4 と同じ。
+  # メモリ 2GB のサーバーで Lokka が 2 インスタンス稼働するため、worker を 1 本に絞る。
   workers 1
 
   before_fork do
     require 'puma_worker_killer'
 
-    # ram は「クラスタ全体に割り当てる RAM」で、実効しきい値は ram * percent_usage。
-    # 768 は worker 2 本時代の値で、workers 1 にした後の実測（master 185MB +
-    # worker 424MB = 609MB）は 768 * 0.80 = 614MB の 99% に達していた。worker が
-    # 数 MB 育っただけで reaper が発火し、しかも worker が 1 本しかないので回収の
-    # たびに数秒の断が出てしまう。
-    #
-    # マシン 1966MB のうち他の常駐（soba-hozuki 226MB + mysqld 165MB + docker や
-    # nginx 等 240MB ≒ 630MB）を引くと portalshit には 900MB 程度まで割ける。
-    # しきい値 720MB なら worker は 535MB まで育ってから回収される計算で、通常
-    # 運用では発火せず、本当に肥大したときだけ効く。
+    # 回収のしきい値はクラスタ全体の ram × percent_usage。
+    # 単一 worker の回収中は応答が中断するため、通常使用量より余裕を持たせる。
     PumaWorkerKiller.config do |config|
       config.ram                       = 900 # mb（クラスタ全体。しきい値は 720MB）
       config.frequency                 = 5   # seconds

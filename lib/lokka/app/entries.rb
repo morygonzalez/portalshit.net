@@ -2,7 +2,6 @@
 
 module Lokka
   class App
-    # index
     get '/' do
       @theme_types << :index
       @theme_types << :entries
@@ -42,7 +41,6 @@ module Lokka
       builder :'lokka/index'
     end
 
-    # search
     get '/search/' do
       @theme_types << :search
       @theme_types << :entries
@@ -65,7 +63,6 @@ module Lokka
       render_detect :search, :entries
     end
 
-    # category
     get '/category/:slug' do
       @theme_types << :category
       @theme_types << :entries
@@ -111,7 +108,6 @@ module Lokka
       render_detect :tag, :entries
     end
 
-    # monthly
     get %r{/([\d]{4})/([\d]{2})/} do |year, month|
       @theme_types << :monthly
       @theme_types << :entries
@@ -137,7 +133,6 @@ module Lokka
       render_detect :monthly, :entries
     end
 
-    # yearly
     get %r{/([\d]{4})/} do |year|
       @theme_types << :yearly
       @theme_types << :entries
@@ -161,7 +156,6 @@ module Lokka
       render_detect :yearly, :entries
     end
 
-    # entry
     get %r{/([_/0-9a-zA-Z-]+)} do |id_or_slug|
       @entry = Entry.get_by_fuzzy_slug(id_or_slug) || halt(404)
 
@@ -211,7 +205,6 @@ module Lokka
       end
     end
 
-    # sitemap
     get '/sitemap.xml' do
       @posts = Post.published.
                  includes(:category, :tags, :user).

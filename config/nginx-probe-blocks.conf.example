@@ -3,12 +3,10 @@
 
 if ($banned_ua) { return 400; }
 
-# WordPress directories at any path depth
 location ~* (?:^|/)(?:wp-admin|wp-content|wp-includes|wp-json)(?:/|$) {
     return 404;
 }
 
-# Common WordPress installation directory names
 location ~* ^/(?:wp|wordpress|blog|cms|site)/(?:.*)?$ {
     return 404;
 }
@@ -17,10 +15,7 @@ location ~* (?:^|/)\.(?:env(?:\.[^/]*)?|git|svn|hg|ssh|aws|docker)(?:/|$) {
     return 404;
 }
 
-# 隠しファイル・ディレクトリへのアクセス全般（.gitconfig .git-credentials
-# .gitlab-ci.yml .github/* .vscode/* .kube/* .netrc .bash_history 等）。
-# 上の個別ルールで拾いきれない亜種をまとめて塞ぐ。.well-known/ は将来
-# 正規に使う可能性があるため除外。
+# .well-known/ は公開用途に使えるよう、隠しパスの一括遮断から除外する。
 location ~* /\.(?!well-known/) {
     return 404;
 }
@@ -42,7 +37,6 @@ if ($args ~* "169\.254\.169\.254|169\.254\.170\.2|metadata\.google\.internal|fil
     return 404;
 }
 
-# Admin/DB probes
 location ~* ^/(phpmyadmin|pma|adminer|admin\.php|wp-login|xmlrpc\.php) {
     return 404;
 }
@@ -57,12 +51,10 @@ location ~* ^/\.well-known/(traffic-advice|pki-validation|admin\.php) {
     return 404;
 }
 
-# CGI probes
 location ~* ^/cgi-bin/ {
     return 404;
 }
 
-# /?rest_route=/ and similar WordPress REST API probes
 if ($args ~* "(^|&)rest_route(=|&|$)") {
     return 404;
 }
@@ -81,8 +73,6 @@ location = /ogp {
     }
 }
 
-# Ruby(Sinatra)アプリのため .php 等のスクリプト系拡張子へのリクエストは
-# 常にスキャナー。IPやファイル名を変えられても拡張子ベースなら塞げる。
 location ~* \.(?:php[0-9]*|phtml|phar|pl|cgi|asp|aspx|jsp)$ {
     return 404;
 }
