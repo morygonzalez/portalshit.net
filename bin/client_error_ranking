@@ -2,26 +2,37 @@
 
 source "$(dirname "$0")/lib/common.sh"
 
-# 400 系レスポンスのリクエスト URI を 404 とそれ以外に分けて集計する。
+set -o pipefail
+
+# 400 系レスポンスを URI 別、およびステータス・メソッド・パス別に集計する。
 process_client_error_ranking() {
   local period=${1:-"all"}
   local not_found_path_output="${LOG_AGGREGATION_DIR}/client-error-404-path-ranking-${period}.txt"
   local other_path_output="${LOG_AGGREGATION_DIR}/client-error-other-path-ranking-${period}.txt"
+  local detail_output="${LOG_AGGREGATION_DIR}/client-error-detail-ranking-${period}.txt"
   local work_dir
 
   work_dir=$(mktemp -d) || return
   trap "rm -rf '${work_dir}'" EXIT HUP INT TERM
 
   echo "Processing Client Error Ranking ($period)"
+  : > "${work_dir}/details" || return
   read_access_logs \
     | filter_by_date "${period}" \
     | /usr/bin/gawk -f "${APP_DIR}/bin/lib/client_error_ranking.awk" \
         -v not_found_path_file="${work_dir}/404-paths" \
-        -v other_path_file="${work_dir}/other-paths" || return
+        -v other_path_file="${work_dir}/other-paths" \
+        -v detail_file="${work_dir}/details" || return
 
   rank_values "${work_dir}/404-paths" | tee "${not_found_path_output}" || return
   rank_values "${work_dir}/other-paths" | tee "${other_path_output}" || return
 
+  {
+    printf 'Status\tMethod\tPath\tCount\n'
+    LC_ALL=C sort -t $'\t' -k1,1n -k2,2 -k4,4nr -k3,3 "${work_dir}/details"
+  } | tee "${detail_output}" > /dev/null || return
+
+  echo "4xx detail ranking saved to: ${detail_output}"
   echo "404 path ranking saved to: ${not_found_path_output}"
   echo "Other 4xx path ranking saved to: ${other_path_output}"
 

@@ -86,6 +86,15 @@
   <div id="client-error-other-path-ranking-30-days">
     <h3><a href="/log-aggregation/client-error-other-path-ranking-30-days.txt">Other 4xx Path Ranking Last 30 Days</a></h3>
   </div>
+  <div id="client-error-detail-ranking-today">
+    <h3><a href="/log-aggregation/client-error-detail-ranking-today.txt">4xx by Status and Method Today</a></h3>
+  </div>
+  <div id="client-error-detail-ranking-yesterday">
+    <h3><a href="/log-aggregation/client-error-detail-ranking-yesterday.txt">4xx by Status and Method Yesterday</a></h3>
+  </div>
+  <div id="client-error-detail-ranking-30-days">
+    <h3><a href="/log-aggregation/client-error-detail-ranking-30-days.txt">4xx by Status and Method Last 30 Days</a></h3>
+  </div>
 </div>
 <div class="query-term-ranking">
   <div id="query-term-ranking-all">
@@ -165,6 +174,28 @@
   };
 
   const createContent = (text, identifier, lastModified) => {
+    if (identifier.startsWith('client-error-detail-ranking-')) {
+      const [header, ...lines] = text.trimEnd().split('\n');
+      if (header !== 'Status\tMethod\tPath\tCount') return '4xx detail data unavailable';
+      const groups = new Map();
+      lines.forEach(line => {
+        const [status, method, path, count] = line.split('\t');
+        if (!/^4[0-9]{2}$/.test(status) || !method || !path || !/^[0-9]+$/.test(count)) return;
+        const key = `${status}\t${method}`;
+        const group = groups.get(key) || { total: 0, topPath: path, topCount: 0 };
+        group.total += Number(count);
+        if (Number(count) > group.topCount) {
+          group.topPath = path;
+          group.topCount = Number(count);
+        }
+        groups.set(key, group);
+      });
+      const rows = [...groups].map(([key, group]) =>
+        `${key}\t${group.total}\t${group.topPath} (${group.topCount})`
+      );
+      const timestamp = lastModified ? `\n${new Date(lastModified)}\n\n` : '';
+      return escapeHtml(['Status\tMethod\tCount\tTop Path (count)', ...rows].join('\n') + '\n' + timestamp);
+    }
     let maxContentLength = 19;
     if (identifier.match(/status\-codes/) || identifier.match(/request\-time/) || identifier.match(/cache\-hit\-rate/) || identifier.match(/chat\-api\-count/)) {
       maxContentLength = 40
@@ -211,6 +242,7 @@
     'referer-ranking',
     'client-error-404-path-ranking',
     'client-error-other-path-ranking',
+    'client-error-detail-ranking',
     'nginx-status-codes',
     'nginx-request-time',
     'cache-hit-rate',
