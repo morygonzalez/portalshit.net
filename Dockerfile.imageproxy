@@ -3,7 +3,7 @@
 FROM scratch AS source
 ADD https://github.com/willnorris/imageproxy.git#2285d564903303bea9cbb4191f7fd75f1f4cbeed /src/
 
-FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/wolfi-base@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd AS build
+FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS build
 RUN apk update && apk add build-base git openssh go-1.26
 
 WORKDIR /app
@@ -16,7 +16,7 @@ ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o imageproxy ./cmd/imageproxy
 
 # The WebP and AVIF dependencies can require the glibc loader even with CGO disabled.
-FROM cgr.dev/chainguard/glibc-dynamic@sha256:4f076ea9e26eb05353ab8aa0af7c43f0f6086152a52dc30b212dbdd7147565c3
+FROM cgr.dev/chainguard/glibc-dynamic@sha256:8d154854285799e1f29d173513103a977f92d5445dd67477cda6d81c63f6042d
 COPY --from=build /app/imageproxy /app/imageproxy
 
 EXPOSE 8080
