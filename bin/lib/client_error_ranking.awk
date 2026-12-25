@@ -3,10 +3,13 @@ BEGIN { FS = "\t" }
 {
   path = ""
   status = ""
+  method = ""
   for (i = 1; i <= NF; i++) {
     if ($i ~ /^request_uri:/) {
       path = $i
       sub(/^request_uri:/, "", path)
+    } else if ($i ~ /^request_method:/) {
+      method = substr($i, length("request_method:") + 1)
     } else if ($i ~ /^status:/) {
       status = $i
       sub(/^status:/, "", status)
@@ -16,6 +19,12 @@ BEGIN { FS = "\t" }
   if (status !~ /^4[0-9][0-9]$/) {
     next
   }
+
+  detail_path = path
+  sub(/\?.*$/, "", detail_path)
+  if (detail_path == "" || detail_path == "-") detail_path = "(unknown)"
+  if (method == "" || method == "-") method = "(unknown)"
+  detail_total[status "\t" method "\t" detail_path]++
 
   if (status == "404") {
     if (path != "") not_found_path_total[path]++
@@ -27,6 +36,12 @@ BEGIN { FS = "\t" }
 END {
   dump_simple(not_found_path_total, not_found_path_file)
   dump_simple(other_path_total, other_path_file)
+  if (detail_file != "") {
+    for (key in detail_total) {
+      printf "%s\t%d\n", key, detail_total[key] > detail_file
+    }
+    close(detail_file)
+  }
 }
 
 # 並べ替えは呼び出し側の sort に任せる。

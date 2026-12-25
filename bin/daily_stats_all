@@ -48,7 +48,7 @@ aggregate_access_ranking() {
 failed=0
 aggregate_access_ranking || failed=1
 aggregate_log_reports referer_ranking referer-ranking || failed=1
-aggregate_log_reports client_error_ranking client-error-404-path-ranking client-error-other-path-ranking || failed=1
+aggregate_log_reports client_error_ranking client-error-404-path-ranking client-error-other-path-ranking client-error-detail-ranking || failed=1
 aggregate_log_reports cache_hit_rate cache-hit-rate || failed=1
 aggregate_log_reports request_time nginx-request-time || failed=1
 aggregate_log_reports status_code nginx-status-codes || failed=1
