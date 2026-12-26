@@ -4,7 +4,7 @@
 
 Dockerfile の最終ステージがアプリ用イメージを作る。ルートの `Gemfile` と `Gemfile.lock`、プラグインの `Gemfile` に基づいて gem をインストールし、MeCab のユーザー辞書を同梱する。本番ではデプロイ時の辞書取り出しと cron のバッチ処理に使う。
 
-リリース用のイメージを公開する場合は、デプロイ対象のコミットをチェックアウトし、Docker Hub にログインした状態で実行する。例ではコミット ID をタグにする。
+リリース用のイメージを公開する場合は、デプロイ対象のコミットをチェックアウトし、Docker Hub にログインした状態で実行する。例ではコミット ID をタグにする。Compose や本番バッチの既定タグも更新する場合は、同じビルドに `--tag morygonzalez/portalshit:ruby-4.1.0` を追加する。
 
 ```sh
 release_tag="$(git rev-parse --short HEAD)"
@@ -22,5 +22,5 @@ CI イメージを更新するときは、[.circleci/config.yml](../../.circleci
 
 ```sh
 docker buildx build --platform linux/amd64 --target ci \
-  --tag morygonzalez/portalshit:ci-ruby-4.0.10 --push .
+  --tag morygonzalez/portalshit:ci-ruby-4.1.0 --push .
 ```

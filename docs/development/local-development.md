@@ -2,7 +2,7 @@
 
 リポジトリのルートで `docker compose up -d` を実行し、`http://localhost:3000/` を開く。
 
-- `app` は `morygonzalez/portalshit:ruby-4.0.10` を使い、`bundle exec puma` で起動する。作業ツリーはコンテナ内の `/app` にマウントされる。
+- `app` は `morygonzalez/portalshit:ruby-4.1.0` を使い、`bundle exec puma` で起動する。作業ツリーはコンテナ内の `/app` にマウントされる。
 - `db` は MySQL 9 を使う。データは Compose の名前付きボリュームに保存される。
 - Sinatra のリローダーは開発モードで有効になる。変更が反映されない場合は `docker compose restart app` で Puma を再起動する。
 

@@ -22,7 +22,7 @@ BATCH_IMAGE_DIGEST="$published_digest" rbenv exec bundle exec cap production dep
 
 Capistrano は新しいリリースを公開する前に、イメージを取得し、リリースの `Gemfile.lock` と本番の MySQL 接続を検証する。cron はリリースに記録されたイメージを使う。ロールバックに備えて、旧リリースが参照するイメージも本番サーバーに保持する。
 
-`BATCH_IMAGE_DIGEST` を省略したデプロイでは、サーバーにある従来の `morygonzalez/portalshit:ruby-4.0.10` を使う。
+`BATCH_IMAGE_DIGEST` を省略したデプロイでは、サーバーにある従来の `morygonzalez/portalshit:ruby-4.1.0` を使う。
 
 デプロイでは、新しいリリースを公開する前にテーマの Haml と SCSS から静的な 404 ページを生成する。手元で生成する場合は `rbenv exec bundle exec rake assets:build_404` を実行する。
 

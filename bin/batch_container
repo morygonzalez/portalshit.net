@@ -5,7 +5,7 @@ RELEASE_PATH="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 DEPLOY_PATH="$(cd -- "$RELEASE_PATH/../.." && pwd -P)"
 ENV_FILE="$DEPLOY_PATH/shared/.env"
 
-BATCH_IMAGE=morygonzalez/portalshit:ruby-4.0.10
+BATCH_IMAGE=morygonzalez/portalshit:ruby-4.1.0
 if [ -f "$RELEASE_PATH/.batch-image" ]; then
   IFS= read -r BATCH_IMAGE < "$RELEASE_PATH/.batch-image"
 fi

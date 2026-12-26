@@ -3,7 +3,7 @@
 # ============================================================
 # Stage 1: ci — CI と gem のビルドに共通の環境
 # ============================================================
-FROM ruby:4.0.10-slim AS ci
+FROM ruby:4.1.0-slim AS ci
 
 RUN mkdir -p /app
 WORKDIR /app
@@ -46,7 +46,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libimage-exiftool-perl \
     && rm -rf /var/lib/apt/lists/* \
-    && gem install bundler:4.0.20
+    && gem install bundler:4.1.4
 
 # ============================================================
 # Stage 2: builder — 本番イメージ用の gem をビルド
@@ -67,7 +67,7 @@ RUN BUNDLE_FROZEN=true BUNDLE_WITHOUT=postgresql bundle install -j4 \
 # ============================================================
 # Stage 3: runtime — 実行用ステージ
 # ============================================================
-FROM ruby:4.0.10-slim AS runtime
+FROM ruby:4.1.0-slim AS runtime
 
 ENV TZ=Asia/Tokyo
 ENV MECAB_PATH=/usr/lib/x86_64-linux-gnu/libmecab.so.2

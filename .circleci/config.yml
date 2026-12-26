@@ -3,7 +3,7 @@ jobs:
   build:
     working_directory: ~/app
     docker:
-      - image: morygonzalez/portalshit:ci-ruby-4.0.10
+      - image: morygonzalez/portalshit:ci-ruby-4.1.0
         auth:
           username: $DOCKERHUB_USERNAME
           password: $DOCKERHUB_PASSWORD

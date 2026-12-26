@@ -58,7 +58,7 @@ append :linked_dirs,
 set :bundle_without, %w{test postgresql sqlite batch}.join(' ')
 
 set :batch_image_repository, 'morygonzalez/portalshit'
-set :batch_image, "#{fetch(:batch_image_repository)}:ruby-4.0.10"
+set :batch_image, "#{fetch(:batch_image_repository)}:ruby-4.1.0"
 
 set :puma_conf, '/var/www/app/portalshit/config/puma.rb'
 set :user, 'app'
