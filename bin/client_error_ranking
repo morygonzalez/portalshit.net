@@ -10,6 +10,7 @@ process_client_error_ranking() {
   local not_found_path_output="${LOG_AGGREGATION_DIR}/client-error-404-path-ranking-${period}.txt"
   local other_path_output="${LOG_AGGREGATION_DIR}/client-error-other-path-ranking-${period}.txt"
   local detail_output="${LOG_AGGREGATION_DIR}/client-error-detail-ranking-${period}.txt"
+  local summary_output="${LOG_AGGREGATION_DIR}/client-error-summary-${period}.txt"
   local work_dir
 
   work_dir=$(mktemp -d) || return
@@ -27,12 +28,16 @@ process_client_error_ranking() {
   rank_values "${work_dir}/404-paths" | tee "${not_found_path_output}" || return
   rank_values "${work_dir}/other-paths" | tee "${other_path_output}" || return
 
+  LC_ALL=C sort -t $'\t' -k1,1n -k2,2 -k4,4nr -k3,3 "${work_dir}/details" > "${work_dir}/sorted-details" || return
+  /usr/bin/gawk -f "${APP_DIR}/bin/lib/client_error_summary.awk" "${work_dir}/sorted-details" > "${work_dir}/summary" || return
   {
     printf 'Status\tMethod\tPath\tCount\n'
-    LC_ALL=C sort -t $'\t' -k1,1n -k2,2 -k4,4nr -k3,3 "${work_dir}/details"
+    cat "${work_dir}/sorted-details"
   } | tee "${detail_output}" > /dev/null || return
+  cat "${work_dir}/summary" > "${summary_output}" || return
 
   echo "4xx detail ranking saved to: ${detail_output}"
+  echo "4xx summary saved to: ${summary_output}"
   echo "404 path ranking saved to: ${not_found_path_output}"
   echo "Other 4xx path ranking saved to: ${other_path_output}"
 
