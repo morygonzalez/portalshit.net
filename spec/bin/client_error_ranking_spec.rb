@@ -7,6 +7,19 @@ require 'rspec'
 describe 'Client error ranking' do
   let(:aggregator) { File.expand_path('../../bin/lib/client_error_ranking.awk', __dir__) }
 
+  let(:summarizer) { File.expand_path('../../bin/lib/client_error_summary.awk', __dir__) }
+
+  def summarize(detail)
+    sorted, error, status = Open3.capture3(
+      { 'LC_ALL' => 'C' }, 'sort', '-t', "\t", '-k1,1n', '-k2,2', '-k4,4nr', '-k3,3',
+      stdin_data: detail.empty? ? '' : detail.join("\n") + "\n"
+    )
+    expect(status.success?).to eq(true), error
+    summary, error, status = Open3.capture3('awk', '-f', summarizer, stdin_data: sorted)
+    expect(status.success?).to eq(true), error
+    summary.lines(chomp: true)
+  end
+
   def aggregate(input)
     Dir.mktmpdir do |dir|
       files = %w[404-paths other-paths details].map { |name| File.join(dir, name) }
@@ -58,7 +71,31 @@ describe 'Client error ranking' do
     ])
   end
 
+  it 'summarizes all normalized paths by status and method with a deterministic top path' do
+    input = <<~LOG
+      status:402\trequest_method:POST\trequest_uri:/z?q=1
+      status:402\trequest_method:POST\trequest_uri:/a?q=1
+      status:402\trequest_method:POST\trequest_uri:/z?q=2
+      status:402\trequest_method:POST\trequest_uri:/a?q=2
+      status:402\trequest_method:POST\trequest_uri:/less-popular
+      status:402\trequest_method:GET\trequest_uri:/a
+      status:404\trequest_method:POST\trequest_uri:/a
+      status:404
+      status:200\trequest_method:GET\trequest_uri:/a
+    LOG
+    _, _, detail = aggregate(input)
+    expect(summarize(detail)).to eq([
+      "Status\tMethod\tCount\tTop Path (count)",
+      "402\tGET\t1\t/a (1)",
+      "402\tPOST\t5\t/a (2)",
+      "404\t(unknown)\t1\t(unknown) (1)",
+      "404\tPOST\t1\t/a (1)"
+    ])
+  end
+
   it 'produces no ranking rows when there are no client errors' do
-    expect(aggregate("status:200\trequest_method:GET\trequest_uri:/\n")).to eq([[], [], []])
+    result = aggregate("status:200\trequest_method:GET\trequest_uri:/\n")
+    expect(result).to eq([[], [], []])
+    expect(summarize(result.last)).to eq(["Status\tMethod\tCount\tTop Path (count)"])
   end
 end
