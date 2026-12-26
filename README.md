@@ -14,15 +14,9 @@ RustのmacOS向けビルドに関する問題は [rust-lang/rust#157750](https:/
 
 ## 本番デプロイ時のバッチ用Dockerイメージ
 
-本番の `app` ユーザーが Docker Hub からイメージを取得できるようになったら、デプロイ対象のコミットからビルドして公開したイメージのダイジェストを `published_digest` に入れて実行する。
+本番バッチと Compose は `ruby-<Ruby バージョン>`、CircleCI は `ci-ruby-<Ruby バージョン>` を使う。実行環境に変更がなければ、デプロイ時に既存のイメージを再利用する。
 
-```sh
-BATCH_IMAGE_DIGEST="$published_digest" rbenv exec bundle exec cap production deploy
-```
-
-Capistrano は新しいリリースを公開する前に、イメージを取得し、リリースの `Gemfile.lock` と本番の MySQL 接続を検証する。cron はリリースに記録されたイメージを使う。ロールバックに備えて、旧リリースが参照するイメージも本番サーバーに保持する。
-
-`BATCH_IMAGE_DIGEST` を省略したデプロイでは、サーバーにある従来の `morygonzalez/portalshit:ruby-4.1.0` を使う。
+[イメージの更新・公開・削除の基準](docs/runbooks/docker-images.md)と[本番デプロイ時のダイジェスト指定](docs/runbooks/deploy.md)を参照。
 
 デプロイでは、新しいリリースを公開する前にテーマの Haml と SCSS から静的な 404 ページを生成する。手元で生成する場合は `rbenv exec bundle exec rake assets:build_404` を実行する。
 
