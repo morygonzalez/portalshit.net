@@ -60,7 +60,7 @@ ENV BUNDLE_PATH=/usr/local/bundle \
 COPY Gemfile Gemfile.lock ./
 COPY --parents public/plugin/lokka-*/Gemfile ./
 
-RUN BUNDLE_FROZEN=true BUNDLE_WITHOUT=postgresql bundle install -j4 \
+RUN RB_SYS_STABLE_API_COMPILED_FALLBACK=1 BUNDLE_FROZEN=true BUNDLE_WITHOUT=postgresql bundle install -j4 \
     && rm -rf /usr/local/bundle/ruby/*/gems/tantiny-*/target \
               /usr/local/bundle/ruby/*/cache
 
