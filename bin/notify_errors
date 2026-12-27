@@ -1,29 +1,28 @@
 #!/bin/bash
 
-source "$(dirname "$0")/lib/common.sh"
+source "$(dirname "$0")/lib/common.sh" || exit 1
 
-source "${CONFIG_DIR}/notify_errors.conf"
+source "${CONFIG_DIR}/notify_errors.conf" || exit 1
+set -o pipefail
 
 POSITION_FILE="${LOG_DIR}/.notify_errors_position"
 ACCESS_LOG="${LOG_DIR}/access.log"
 FORMAT_AWK="${APP_DIR}/bin/lib/format_error_lines.awk"
 
-# 静的ファイルを除外しつつエラー行を抽出
 filter_errors() {
-  grep -P "\t${NOTIFY_STATUS_PATTERN}\t" \
-    | grep -vP 'request_uri:\S+\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map)(\?|	)'
+  grep_log -P "(^|\t)${NOTIFY_STATUS_PATTERN}(\t|$)"
 }
 
 build_mail_body() {
-  /usr/bin/gawk -v max_errors="$MAX_ERRORS_IN_MAIL" -f "$FORMAT_AWK"
+  awk -v max_errors="$MAX_ERRORS_IN_MAIL" -f "$FORMAT_AWK"
 }
 
 send_notification() {
   local body="$1"
-  local subject="[portalshit] 502/504 エラーが発生しました"
+  local subject="[portalshit] 5xx エラーが発生しました"
 
   local json_file
-  json_file=$(mktemp)
+  json_file=$(mktemp) || return
   trap "rm -f '$json_file'" RETURN
 
   # JSON ファイル経由で渡すことでクォーティング問題を回避
@@ -40,7 +39,7 @@ payload = {
     'Destination': {'ToAddresses': [sys.argv[4]]}
 }
 json.dump(payload, open(sys.argv[5], 'w'), ensure_ascii=False)
-" "$subject" "$body" "$NOTIFY_FROM" "$NOTIFY_TO" "$json_file"
+" "$subject" "$body" "$NOTIFY_FROM" "$NOTIFY_TO" "$json_file" || return
 
   aws sesv2 send-email \
     --region "${AWS_REGION}" \
@@ -63,7 +62,12 @@ read_new_lines() {
 }
 
 save_position() {
-  echo "$1" > "$POSITION_FILE"
+  local temp_position
+  temp_position=$(mktemp "${POSITION_FILE}.XXXXXX") || return
+  if ! printf '%s\n' "$1" > "$temp_position" || ! mv -f "$temp_position" "$POSITION_FILE"; then
+    rm -f "$temp_position"
+    return 1
+  fi
 }
 
 main() {
@@ -88,11 +92,11 @@ main() {
 
   local error_lines
   if [ "$test_mode" = "true" ]; then
-    error_lines=$(tail -n 1000 "$ACCESS_LOG" | filter_errors)
+    error_lines=$(tail -n 1000 "$ACCESS_LOG" | filter_errors) || exit 1
   else
     local last_position current_size
-    last_position=$(get_last_position)
-    current_size=$(stat -c %s "$ACCESS_LOG")
+    last_position=$(get_last_position) || exit 1
+    current_size=$(stat -c %s "$ACCESS_LOG") || exit 1
 
     # ログローテーション検知
     if [ "$current_size" -lt "$last_position" ]; then
@@ -103,18 +107,20 @@ main() {
       exit 0
     fi
 
-    error_lines=$(read_new_lines "$last_position" "$current_size" | filter_errors)
+    error_lines=$(read_new_lines "$last_position" "$current_size" | filter_errors) || exit 1
   fi
 
   if [ -z "$error_lines" ]; then
     # エラーなしでもポジションは進める（同じ範囲を再読みしないため）
-    [ -n "$current_size" ] && save_position "$current_size"
+    if [ "$dry_run" = "false" ] && [ -n "$current_size" ]; then
+      save_position "$current_size" || exit 1
+    fi
     [ "$test_mode" = "true" ] && echo "テストモード: エラーは見つかりませんでした"
     exit 0
   fi
 
   local body
-  body=$(echo "$error_lines" | build_mail_body)
+  body=$(printf '%s\n' "$error_lines" | build_mail_body) || exit 1
 
   if [ "$dry_run" = "true" ]; then
     echo "=== ドライラン: メール送信をスキップ ==="
@@ -126,7 +132,7 @@ main() {
   fi
 
   if send_notification "$body"; then
-    save_position "$current_size"
+    save_position "$current_size" || exit 1
     local total_count
     total_count=$(echo "$error_lines" | wc -l)
     echo "$(date '+%Y-%m-%d %H:%M:%S') Sent error notification: ${total_count} errors"

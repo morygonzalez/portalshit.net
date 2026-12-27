@@ -16,10 +16,10 @@ module Lokka
         last_day = end_date.iso8601
 
         metrics_dir = File.join(settings.root, 'log', 'server-metrics')
-        # v2 adds swap I/O; old monthly files remain untouched.
+        # Each format has its own monthly file; unavailable columns remain NA.
         headers = []
         filtered = months.flat_map do |month|
-          [month, "#{month}-v2"].flat_map do |stem|
+          [month, "#{month}-v2", "#{month}-v3"].flat_map do |stem|
             path = File.join(metrics_dir, "#{stem}.tsv")
             begin
               lines = File.readlines(path, chomp: true)
@@ -40,7 +40,7 @@ module Lokka
 
         halt 404 if filtered.empty?
 
-        headers |= %w[swap_in_pages_per_sec swap_out_pages_per_sec]
+        headers |= %w[swap_in_pages_per_sec swap_out_pages_per_sec cpu_iowait cpu_steal]
 
         content_type 'text/tab-separated-values'
         response.headers['x-report-date-range'] = "#{first_day},#{last_day}" if daily

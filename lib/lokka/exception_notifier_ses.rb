@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'aws-sdk-sesv2'
+
 module ExceptionNotifier
   class SesNotifier
     def initialize(options)
@@ -10,56 +12,50 @@ module ExceptionNotifier
 
     def call(exception, options = {})
       env = options[:env]
-      request = env ? Rack::Request.new(env) : nil
-
-      subject = build_subject(exception, request)
-      body = build_body(exception, request, env)
-
-      send_email(subject, body)
-    rescue => e
-      $stderr.puts "ExceptionNotifier::SesNotifier failed: #{e.message}"
+      subject = build_subject(exception, env)
+      body = build_body(exception, env)
+      result = send_email(subject, body)
+      $stderr.puts "ExceptionNotifier::SesNotifier sent: message_id=#{result.message_id}"
+    rescue StandardError => e
+      $stderr.puts "ExceptionNotifier::SesNotifier failed: #{e.class}: #{utf8(e.message)}"
     end
 
     private
 
-    def build_subject(exception, request)
-      path = request ? " (#{request.request_method} #{request.path_info})" : ''
-      "[portalshit] #{exception.class}#{path}"
+    def utf8(value)
+      value.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace).scrub
     end
 
-    def build_body(exception, request, env)
-      sections = []
-      sections << "#{exception.class}: #{exception.message}"
-      sections << ""
+    def build_subject(exception, env)
+      path = env ? " (#{utf8(env['REQUEST_METHOD'])} #{utf8(env['PATH_INFO'])})" : ''
+      "[portalshit] #{exception.class}#{path}".gsub(/[\r\n]/, ' ')[0, 240]
+    end
 
-      if request
-        sections << "== Request =="
-        sections << "URL: #{request.url}"
-        sections << "Method: #{request.request_method}"
-        sections << "IP: #{request.ip}"
-        sections << "User-Agent: #{request.user_agent}"
-        sections << "Referer: #{request.referer}" if request.referer
-        params = request.params
-        sections << "Params: #{params.inspect}" if params && !params.empty?
-        sections << ""
+    def build_body(exception, env)
+      sections = ["#{exception.class}: #{utf8(exception.message)}", '']
+
+      if env
+        # Do not parse the request again; the body may be malformed or contain credentials.
+        sections << '== Request =='
+        sections << "Path: #{utf8(env['PATH_INFO'])}"
+        sections << "Method: #{utf8(env['REQUEST_METHOD'])}"
+        sections << "Remote address: #{utf8(env['REMOTE_ADDR'])}"
+        sections << "User-Agent: #{utf8(env['HTTP_USER_AGENT'])}"
+        sections << ''
       end
 
       if exception.backtrace
-        sections << "== Backtrace =="
+        sections << '== Backtrace =='
         exception.backtrace.each do |line|
-          sections << line.sub(%r{/var/www/deploys/portalshit/releases/\d+/}, 'app/')
+          sections << utf8(line).sub(%r{/var/www/deploys/portalshit/releases/\d+/}, 'app/')
         end
       end
 
       sections.join("\n")
     end
 
-    def credentials
-      Aws::Credentials.new(Option.aws_access_key_id, Option.aws_secret_access_key)
-    end
-
     def send_email(subject, body)
-      client = Aws::SESV2::Client.new(credentials: credentials, region: @region)
+      client = Aws::SESV2::Client.new(region: @region)
       client.send_email(
         from_email_address: @from,
         destination: { to_addresses: Array(@to) },

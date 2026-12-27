@@ -22,11 +22,11 @@ describe 'Client error ranking' do
 
   def aggregate(input)
     Dir.mktmpdir do |dir|
-      files = %w[404-paths other-paths details].map { |name| File.join(dir, name) }
+      files = %w[404-paths other-paths details server-details].map { |name| File.join(dir, name) }
       _, error, status = Open3.capture3(
         'awk', '-v', "not_found_path_file=#{files[0]}",
         '-v', "other_path_file=#{files[1]}", '-v', "detail_file=#{files[2]}",
-        '-f', aggregator, stdin_data: input
+        '-v', "server_detail_file=#{files[3]}", '-f', aggregator, stdin_data: input
       )
       expect(status.success?).to eq(true), error
       files.map { |path| File.exist?(path) ? File.readlines(path, chomp: true).sort : [] }
@@ -93,9 +93,29 @@ describe 'Client error ranking' do
     ])
   end
 
+  it 'separates 5xx without changing the 4xx results' do
+    input = <<~LOG
+      status:500\trequest_method:GET\trequest_uri:/article?q=1
+      status:500\trequest_method:GET\trequest_uri:/article?q=2
+      status:502\trequest_method:POST\trequest_uri:/article
+      status:504
+      status:402\trequest_method:POST\trequest_uri:/article
+      status:200\trequest_method:GET\trequest_uri:/article
+    LOG
+    not_found, other, detail, server = aggregate(input)
+    expect(not_found).to eq([])
+    expect(other).to eq(['1 /article'])
+    expect(detail).to eq(["402\tPOST\t/article\t1"])
+    expect(server).to eq([
+      "500\tGET\t/article\t2",
+      "502\tPOST\t/article\t1",
+      "504\t(unknown)\t(unknown)\t1"
+    ])
+  end
+
   it 'produces no ranking rows when there are no client errors' do
     result = aggregate("status:200\trequest_method:GET\trequest_uri:/\n")
-    expect(result).to eq([[], [], []])
-    expect(summarize(result.last)).to eq(["Status\tMethod\tCount\tTop Path (count)"])
+    expect(result).to eq([[], [], [], []])
+    expect(summarize(result[2])).to eq(["Status\tMethod\tCount\tTop Path (count)"])
   end
 end
