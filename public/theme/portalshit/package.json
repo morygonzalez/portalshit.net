@@ -7,7 +7,7 @@
     "dompurify": "^3.2.4",
     "jquery": "^3.5.1",
     "marked": "^15.0.7",
-    "medium-zoom": "^1.1.0",
+    "medium-zoom": "^1.1.2",
     "photoswipe-dynamic-caption-plugin": "^1.2.7",
     "react-dom": "^18.2.0",
     "react-ga4": "^2.1.0",
