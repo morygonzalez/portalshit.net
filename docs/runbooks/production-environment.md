@@ -17,3 +17,13 @@
 デプロイ直後にサマリーがない期間は、対応する定期集計が実行されるまで管理画面の当該欄に集計結果が表示されない。
 
 reCAPTCHA 検証に失敗した POST は 402 を返す。402 POST を閲覧エラーと区別して確認するために、この詳細集計を利用する。
+
+## サーバーメトリクスと遅延・5xx集計
+
+新しいサーバーメトリクスは `log/server-metrics/YYYY-MM-v3.tsv` に保存する。既存の月別ファイルと v2 は変更せず、管理画面/API は3形式を読み込む。CPU I/O Wait (`cpu_iowait`) と Steal (`cpu_steal`) は sysstat の直近サンプルから取得する百分率。旧ファイルや取得不能の値は `NA` として扱い、平均計算でゼロにしない。既存の 100-Idle には I/O Wait や Steal も含まれる。
+
+`nginx-slow-requests-{today,yesterday,30-days}.txt` は Upstream Response Time が500ms以上のリクエストを同じログ抽出条件（静的ファイルの既存除外パターン、imageproxy、チャット API を除外）で集計する。単一の数値として解析できる upstream_response_time のみ対象とし、再試行などの複数値は除外する。列は Status / Method / Path / Count / Avg(ms) / Max(ms)。件数の降順（同数なら最大値の降順）で上位100組を公開する。平均・最大は500ms以上の該当リクエストのみを対象とする。
+
+`server-error-detail-ranking-{today,yesterday,30-days}.txt` はすべての5xxをステータス・メソッド・パス別に集計する（upstream_response_time の有無を問わない）。既存の4xx詳細と同じく静的ファイルや imageproxy も含む。どちらの詳細集計もクエリ文字列は除去し、欠損値は (unknown) とする。30日分は既存の夜間集計が期間ヘッダー付きで公開する。ヘッダーだけのファイルは該当リクエストなしを示す。
+
+`bin/notify_errors` は502/504を通知し、500はアプリ側の例外通知に委ねている。したがって、5xx詳細に500が記録されても通知メールが必ず発生するわけではない。

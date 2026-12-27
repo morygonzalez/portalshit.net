@@ -16,7 +16,7 @@ BEGIN { FS = "\t" }
     }
   }
 
-  if (status !~ /^4[0-9][0-9]$/) {
+  if (status !~ /^[45][0-9][0-9]$/) {
     next
   }
 
@@ -24,6 +24,10 @@ BEGIN { FS = "\t" }
   sub(/\?.*$/, "", detail_path)
   if (detail_path == "" || detail_path == "-") detail_path = "(unknown)"
   if (method == "" || method == "-") method = "(unknown)"
+  if (status ~ /^5/) {
+    if (server_detail_file != "") server_detail_total[status "\t" method "\t" detail_path]++
+    next
+  }
   detail_total[status "\t" method "\t" detail_path]++
 
   if (status == "404") {
@@ -41,6 +45,12 @@ END {
       printf "%s\t%d\n", key, detail_total[key] > detail_file
     }
     close(detail_file)
+  }
+  if (server_detail_file != "") {
+    for (key in server_detail_total) {
+      printf "%s\t%d\n", key, server_detail_total[key] > server_detail_file
+    }
+    close(server_detail_file)
   }
 }
 
