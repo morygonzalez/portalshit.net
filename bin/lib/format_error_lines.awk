@@ -1,10 +1,9 @@
 BEGIN {
   FS = "\t"
   count = 0
-  print "[portalshit.net] 502/504 エラー通知"
+  print "[portalshit.net] 5xx エラー通知"
   print ""
-  print "以下のリクエストで 502/504 エラーが発生しました。"
-  print "（Puma の過負荷またはタイムアウトが原因です）"
+  print "以下のリクエストで 5xx エラーが発生しました。"
 }
 {
   time_val = ""; method = ""; uri = ""; status = ""; addr = ""; rt = ""
@@ -21,6 +20,7 @@ BEGIN {
   print ""
   print "---"
   print "発生時刻: " time_val
+  sub(/\?.*$/, "", uri)
   print "リクエスト: " method " " uri
   print "ステータス: " status
   print "リモートアドレス: " addr

@@ -112,6 +112,11 @@ describe Lokka::Middleware::RejectInvalidQueryKeys do
     end
   end
 
+  it 'does not convert an application ArgumentError into a bad request' do
+    app = described_class.new(->(_env) { raise ArgumentError, 'application failure' })
+    expect { app.call(Rack::MockRequest.env_for('/')) }.to raise_error(ArgumentError, 'application failure')
+  end
+
   context 'with form parameters' do
     it 'passes through valid form keys, including nested form values' do
       status, = post('comment%5Bbody%5D=hello&author=codex')
