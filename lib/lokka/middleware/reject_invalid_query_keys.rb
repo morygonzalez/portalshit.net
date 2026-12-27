@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'rack/bad_request'
+
 module Lokka
   module Middleware
     # Rejects requests whose query string or form body contains parameter names
@@ -23,17 +25,22 @@ module Lokka
       def call(env)
         request = Rack::Request.new(env)
 
-        return bad_request if invalid_query?(env) || invalid_form?(request)
+        return bad_request if invalid_input?(env, request)
 
         @app.call(env)
-      rescue Rack::QueryParser::ParamsTooDeepError,
-             Rack::QueryParser::ParameterTypeError,
-             Rack::QueryParser::InvalidParameterError,
-             ArgumentError
-        bad_request
       end
 
       private
+
+      def invalid_input?(env, request)
+        invalid_query?(env) || invalid_form?(request)
+      rescue Rack::QueryParser::ParamsTooDeepError,
+             Rack::QueryParser::ParameterTypeError,
+             Rack::QueryParser::InvalidParameterError,
+             Rack::BadRequest,
+             ArgumentError
+        true
+      end
 
       def invalid_query?(env)
         query = env['QUERY_STRING']
@@ -62,7 +69,7 @@ module Lokka
       end
 
       def bad_request
-        [400, { 'Content-Type' => 'text/plain' }, ['Bad Request']]
+        [400, { 'content-type' => 'text/plain' }, ['Bad Request']]
       end
     end
   end

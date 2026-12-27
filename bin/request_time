@@ -1,6 +1,7 @@
 #!/bin/bash
 
 source "$(dirname "$0")/lib/common.sh"
+set -o pipefail
 
 # リクエストタイム集計処理
 #
@@ -8,9 +9,14 @@ source "$(dirname "$0")/lib/common.sh"
 # 応答するため 1 リクエストが数十秒スレッドを占有し、通常のページ表示と
 # 同列に集計すると平均・中央値・最大値が歪むため。呼び出し回数は
 # bin/chat_api_count で別途集計している。
-process_request_time() {
+process_request_time() (
   local period=${1:-"all"}
   local output="${LOG_AGGREGATION_DIR}/nginx-request-time-${period}.txt"
+  local slow_output="${LOG_AGGREGATION_DIR}/nginx-slow-requests-${period}.txt"
+  local work_dir
+  work_dir=$(mktemp -d "${LOG_AGGREGATION_DIR}/.request-time.XXXXXX") || return
+  trap 'rm -rf "$work_dir"' EXIT
+  : > "${work_dir}/slow" || return
   local awk_script
   if [ "$period" = "all" ]; then
     awk_script="${APP_DIR}/bin/lib/nginx_request_time_daily.awk"
@@ -25,11 +31,22 @@ process_request_time() {
     | grep_log -vP 'request_uri:\S+\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map)(\?|	)' \
     | grep_log -v 'request_uri:/imageproxy/' \
     | grep_log -v 'request_uri:/api/chat/' \
-    | /usr/bin/gawk -f "${awk_script}" \
-    | tee "${output}" || return
+    | /usr/bin/gawk -v slow_file="${work_dir}/slow" \
+        -f "${APP_DIR}/bin/lib/nginx_slow_requests.awk" -f "${awk_script}" \
+    | tee "${work_dir}/request-time" || return
+
+  {
+    printf 'Status\tMethod\tPath\tCount\tAvg(ms)\tMax(ms)\n'
+    LC_ALL=C sort -t $'\t' -k4,4nr -k6,6nr -k1,1 -k2,2 -k3,3 "${work_dir}/slow" | awk 'NR<=100'
+  } > "${work_dir}/slow-ranking" || return
+
+  chmod 644 "${work_dir}/request-time" "${work_dir}/slow-ranking" || return
+  mv -f "${work_dir}/request-time" "${output}" || return
+  mv -f "${work_dir}/slow-ranking" "${slow_output}" || return
 
   echo "Request time saved to: ${output}"
-}
+  echo "Slow requests saved to: ${slow_output}"
+)
 
 # メイン処理
 main() {

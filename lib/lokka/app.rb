@@ -57,14 +57,6 @@ module Lokka
       set :cache_output_dir, -> { "#{public_folder}/system/cache/" }
       require 'rack/ssl-enforcer'
       use Rack::SslEnforcer, except_agents: /ELB-HealthChecker/
-
-      require 'lokka/middleware/exception_notifier'
-      use Lokka::Middleware::ExceptionNotifier,
-        ses: {
-          to: 'morygonzalez@gmail.com',
-          from: 'portal shit! <info@portalshit.net>',
-          region: 'us-east-1'
-        }
     end
 
     configure :development do
@@ -142,10 +134,6 @@ module Lokka
           header_candidates: settings.header_bg_candidates
         }
       end
-    end
-
-    error do
-      'Error: ' + env['sinatra.error'].name
     end
 
     get '/*.css' do |path|

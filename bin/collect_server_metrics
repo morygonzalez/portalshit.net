@@ -2,8 +2,8 @@
 set -euo pipefail
 
 readonly METRICS_DIR="/var/www/deploys/portalshit/shared/log/server-metrics"
-readonly METRICS_FILE="${METRICS_DIR}/$(date '+%Y-%m')-v2.tsv"
-readonly HEADER="timestamp\tload_1m\tload_5m\tload_15m\tcpu_user\tcpu_system\tcpu_idle\tmem_total_mb\tmem_used_mb\tmem_available_mb\tswap_total_mb\tswap_used_mb\tdisk_used_gb\tdisk_avail_gb\tdisk_use_pct\tswap_in_pages_per_sec\tswap_out_pages_per_sec"
+readonly METRICS_FILE="${METRICS_DIR}/$(date '+%Y-%m')-v3.tsv"
+readonly HEADER="timestamp\tload_1m\tload_5m\tload_15m\tcpu_user\tcpu_system\tcpu_idle\tmem_total_mb\tmem_used_mb\tmem_available_mb\tswap_total_mb\tswap_used_mb\tdisk_used_gb\tdisk_avail_gb\tdisk_use_pct\tswap_in_pages_per_sec\tswap_out_pages_per_sec\tcpu_iowait\tcpu_steal"
 
 dry_run=false
 if [ "${1:-}" = "--dry-run" ]; then
@@ -16,9 +16,9 @@ timestamp=$(date '+%Y-%m-%dT%H:%M:%S%:z')
 # ロードアベレージ (/proc/loadavg)
 read -r load_1m load_5m load_15m _ _ < /proc/loadavg
 
-# CPU 使用率 (sar 直近の記録データ、LC_ALL=C で24時間表記に統一)
-read -r cpu_user cpu_system cpu_idle <<< \
-  "$(LC_ALL=C sar -u | awk '!/^(Average|Linux|$)/ && !/CPU/ {user=$3; sys=$5; idle=$8} END {print user, sys, idle}')"
+# CPU 使用率 (sar 直近の記録データ)
+cpu_values=$(LC_ALL=C S_TIME_FORMAT=ISO sar -u 2>/dev/null | awk -f "$(dirname "$0")/lib/sar_cpu.awk") || cpu_values="NA NA NA NA NA"
+read -r cpu_user cpu_system cpu_idle cpu_iowait cpu_steal <<< "$cpu_values"
 
 # メモリ (free -m)
 read -r mem_total mem_used mem_available <<< \
@@ -39,7 +39,7 @@ read -r swap_in swap_out <<< \
 read -r disk_used disk_avail disk_use_pct <<< \
   "$(df -BG / | awk 'NR==2 {gsub(/G|%/, ""); print $3, $4, $5}')"
 
-line="${timestamp}\t${load_1m}\t${load_5m}\t${load_15m}\t${cpu_user}\t${cpu_system}\t${cpu_idle}\t${mem_total}\t${mem_used}\t${mem_available}\t${swap_total}\t${swap_used}\t${disk_used}\t${disk_avail}\t${disk_use_pct}\t${swap_in}\t${swap_out}"
+line="${timestamp}\t${load_1m}\t${load_5m}\t${load_15m}\t${cpu_user}\t${cpu_system}\t${cpu_idle}\t${mem_total}\t${mem_used}\t${mem_available}\t${swap_total}\t${swap_used}\t${disk_used}\t${disk_avail}\t${disk_use_pct}\t${swap_in}\t${swap_out}\t${cpu_iowait}\t${cpu_steal}"
 
 if [ "$dry_run" = "true" ]; then
   echo -e "${HEADER}"

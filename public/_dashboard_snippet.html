@@ -44,6 +44,15 @@
   <div id="nginx-request-time-30-days">
     <h3><a href="/log-aggregation/nginx-request-time-30-days.txt">Nginx Upstream Response Time Last 30 Days</a></h3>
   </div>
+  <div id="nginx-slow-requests-today">
+    <h3><a href="/log-aggregation/nginx-slow-requests-today.txt">Slow Upstream Requests (≥500ms) Today</a></h3>
+  </div>
+  <div id="nginx-slow-requests-yesterday">
+    <h3><a href="/log-aggregation/nginx-slow-requests-yesterday.txt">Slow Upstream Requests (≥500ms) Yesterday</a></h3>
+  </div>
+  <div id="nginx-slow-requests-30-days">
+    <h3><a href="/log-aggregation/nginx-slow-requests-30-days.txt">Slow Upstream Requests (≥500ms) Last 30 Days</a></h3>
+  </div>
 </div>
 <div class="status-codes">
   <div id="nginx-status-codes-today">
@@ -94,6 +103,15 @@
   </div>
   <div id="client-error-summary-30-days" data-report-url="/log-aggregation/client-error-summary-30-days.txt">
     <h3><a href="/log-aggregation/client-error-detail-ranking-30-days.txt">4xx by Status and Method Last 30 Days</a></h3>
+  </div>
+  <div id="server-error-detail-ranking-today">
+    <h3><a href="/log-aggregation/server-error-detail-ranking-today.txt">5xx by Status and Method Today</a></h3>
+  </div>
+  <div id="server-error-detail-ranking-yesterday">
+    <h3><a href="/log-aggregation/server-error-detail-ranking-yesterday.txt">5xx by Status and Method Yesterday</a></h3>
+  </div>
+  <div id="server-error-detail-ranking-30-days">
+    <h3><a href="/log-aggregation/server-error-detail-ranking-30-days.txt">5xx by Status and Method Last 30 Days</a></h3>
   </div>
 </div>
 <div class="query-term-ranking">
@@ -179,6 +197,10 @@
       const timestamp = lastModified ? `\n${new Date(lastModified)}\n\n` : '';
       return escapeHtml(text.trimEnd() + '\n' + timestamp);
     }
+    if (identifier.startsWith('nginx-slow-requests-') || identifier.startsWith('server-error-detail-ranking-')) {
+      const timestamp = lastModified ? `\n${new Date(lastModified)}\n\n` : '';
+      return escapeHtml(text.trimEnd().split('\n').slice(0, 20).join('\n') + '\n' + timestamp);
+    }
     let maxContentLength = 19;
     if (identifier.match(/status\-codes/) || identifier.match(/request\-time/) || identifier.match(/cache\-hit\-rate/) || identifier.match(/chat\-api\-count/)) {
       maxContentLength = 40
@@ -228,6 +250,8 @@
     'client-error-summary',
     'nginx-status-codes',
     'nginx-request-time',
+    'nginx-slow-requests',
+    'server-error-detail-ranking',
     'cache-hit-rate',
     'chat-api-count'
   ].forEach(report => {
@@ -275,7 +299,7 @@
   const serverMetricsOptions = {
     labelMap: {
       hour: 'Hour', date: 'Date', load_1m: 'Load 1m', load_5m: 'Load 5m', load_15m: 'Load 15m',
-      cpu_user: 'CPU User%', cpu_system: 'CPU Sys%', cpu_idle: 'CPU Idle%',
+      cpu_user: 'CPU User%', cpu_system: 'CPU Sys%', cpu_idle: 'CPU Idle%', cpu_iowait: 'CPU I/O Wait%', cpu_steal: 'CPU Steal%',
       mem_total_mb: 'Mem Total', mem_used_mb: 'Mem Used', mem_available_mb: 'Mem Avail',
       swap_total_mb: 'Swap Total', swap_used_mb: 'Swap Used',
       swap_in_pages_per_sec: 'Swap In', swap_out_pages_per_sec: 'Swap Out',
@@ -283,6 +307,8 @@
     },
     hiddenColumns: new Set(['disk_used_gb', 'disk_avail_gb', 'disk_use_pct']),
     formatters: {
+      cpu_iowait: suffixFormatter('%'),
+      cpu_steal: suffixFormatter('%'),
       timestamp: v => v.replace(/.*T/, '').replace(/:\d{2}\+.*/, ''),
       mem_total_mb: suffixFormatter('MB'),
       mem_used_mb: suffixFormatter('MB'),
