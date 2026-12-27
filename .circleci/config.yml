@@ -35,7 +35,7 @@ jobs:
           name: Bundle install
           command: |
             ruby -v
-            bundle install -j1
+            RB_SYS_STABLE_API_COMPILED_FALLBACK=1 bundle install -j1
             rm -rf vendor/bundle/ruby/*/gems/tantiny-*/target
       - save_cache:
           key: 'v1-bundle-{{ arch }}-{{ checksum "Dockerfile" }}-{{ checksum "Gemfile.lock" }}'
