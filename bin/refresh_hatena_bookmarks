@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+
+cd "$(dirname "$0")/.."
+exec "$HOME/.rbenv/bin/rbenv" exec bundle exec ruby bin/refresh_hatena_bookmarks.rb

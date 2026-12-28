@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 require 'open-uri'
 require 'nokogiri'
+require_relative 'popular_entries/hatena_bookmark_cache'
 
 module Lokka
   module PopularEntries
@@ -167,22 +168,8 @@ class Entry
     end
 
     def hotentry(limit: 5)
-      dir = File.expand_path('tmp/popular_entries')
-      FileUtils.mkdir_p(dir) unless Dir.exist?(dir)
-      cache_path = File.join(dir, "hatena-bookmark.cache")
-
-      slugs =
-        if File.exist?(cache_path) && File.mtime(cache_path) > Time.now - 1.hour
-          Marshal.load(File.read(cache_path))
-        else
-          begin
-            retrieve_bookmarks.tap {|result| File.write(cache_path, Marshal.dump(result)) }
-          rescue StandardError
-            raise unless File.exist?(cache_path)
-
-            Marshal.load(File.read(cache_path))
-          end
-        end
+      slugs = Lokka::HatenaBookmarkCache.new(Lokka.root).read
+      return [] if slugs.empty?
 
       entries = includes(:category, :tags).published.where(slug: slugs.keys)
       entries = entries.sort_by {|entry| slugs.keys.index(entry.slug) }
@@ -192,40 +179,6 @@ class Entry
         entry
       end
       entries[0...limit]
-    end
-
-    def retrieve_bookmarks
-      ua = 'AppleWebKit/604.5.6 (KHTML, like Gecko) Reeder/3.1.2 Safari/604.5.6'
-      url = 'https://b.hatena.ne.jp/site/portalshit.net/?sort=count&mode=rss'
-      content = URI.open(url, 'User-Agent' => ua, open_timeout: 5, read_timeout: 5).read
-      parsed = Hash.from_xml(content)
-
-      slugs = parsed['RDF']['item'].each_with_object({}) do |item, result|
-        link = item['link']
-        entry_path = link.sub(%r{http://}, '/entry/').sub(%r{https://}, '/entry/s/')
-        slug = link.
-          gsub(%r{https?://portalshit\.net/(\d{4}/\d{2}/\d{2}/|article\.php\?id=)?}, '')
-        bookmark_count = item['bookmarkcount']
-        bookmark_url = "https://b.hatena.ne.jp#{entry_path}"
-        result[slug] = { bookmark_count: bookmark_count.to_i, bookmark_url: bookmark_url }
-      end
-
-      slug_redirects = {
-        'thought-on-own-house' => 'thoughts-on-own-house',
-        'internet-is-becomming-inconvenient' => 'internet-becomes-inconvenient'
-      }
-      slug_redirects.each do |old_slug, new_slug|
-        old_bookmark = slugs.delete(old_slug)
-        next unless old_bookmark
-
-        if slugs[new_slug]
-          slugs[new_slug][:bookmark_count] += old_bookmark[:bookmark_count]
-        else
-          slugs[new_slug] = old_bookmark
-        end
-      end
-
-      slugs.sort_by {|_, item| item[:bookmark_count] }.reverse.to_h
     end
   end
 end

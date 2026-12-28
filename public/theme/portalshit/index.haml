@@ -2,7 +2,7 @@
   %h2= t('about')
   .description= @site.description
 
-= partial :_recent_entries, locals: { posts: @posts }
+= homepage_profile_measure(:recent_cards) { partial :_recent_entries, locals: { posts: @posts } }
 
 - if @on_this_day_post
   %section#on_this_day.popular
@@ -11,12 +11,15 @@
       %span.years-ago= "#{Date.current.year - @on_this_day_post.created_at.year}年前"
     %section.recent
       .new-entry
-        = partial :_entry_cards_featured, locals: { post: @on_this_day_post }
+        = homepage_profile_measure(:on_this_day_card) { partial :_entry_cards_featured, locals: { post: @on_this_day_post } }
 
 %section#popular_entries
   %h2= link_to t('popular_entries'), '/popular'
   %section
+    - homepage_profile_start(:popular_articles)
+    - homepage_profile_cache(:popular_articles, 'hit')
     = cache_fragment :"index-poular-articles-#{I18n.locale}", expires_in: 1.hour do
+      - homepage_profile_cache(:popular_articles, 'miss')
       %section.entries-list.frequently-read-articles
         %h3= link_to t('popular_entries_recent'), '/popular/recent'
         .items
@@ -27,3 +30,4 @@
         .items
           - Entry.includes(:category).hotentry(limit: 6).each do |post|
             = partial :_entry_list_item, locals: { post: post, type: 'hotentry', show_bookmark_count: true }
+    - homepage_profile_finish(:popular_articles)

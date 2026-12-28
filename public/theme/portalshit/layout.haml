@@ -60,8 +60,12 @@
               %button{ accesskey: 's' }
                 %i.fas.fa-search
                 %span= t('theme.nav.search')
+              - homepage_profile_start(:search_modal)
+              - homepage_profile_cache(:search_modal, 'hit')
               = cache_fragment :modal_popular_query_term, shared: true, expires_in: 2.hours do
+                - homepage_profile_cache(:search_modal, 'miss')
                 #search_form.modal{'data-popular-keywords': popular_keywords }
+              - homepage_profile_finish(:search_modal)
 
         #header-bottom
           - unless index? || response.status == 404
