@@ -186,6 +186,7 @@ module Dify
     def sync_hatena_bookmark!(limit: nil, sleep_secs: nil, retries: nil)
       limit = (limit || env['HATENA_BOOKMARK_LIMIT'] || 5).to_i
       entries = Entry.hotentry(limit: limit)
+      raise 'Hatena bookmark ranking is empty; keeping the existing Dify document' if entries.empty?
 
       sync_popular_document!(
         label: 'sync_hatena_bookmark',

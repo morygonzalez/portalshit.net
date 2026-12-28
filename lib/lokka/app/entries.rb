@@ -2,6 +2,25 @@
 
 module Lokka
   class App
+    helpers do
+      def homepage_profile_measure(name, &block)
+        profile = request.env['lokka.homepage_profile']
+        profile ? profile.measure(name, &block) : block.call
+      end
+
+      def homepage_profile_start(name)
+        request.env['lokka.homepage_profile']&.start(name)
+      end
+
+      def homepage_profile_finish(name)
+        request.env['lokka.homepage_profile']&.finish(name)
+      end
+
+      def homepage_profile_cache(name, state)
+        request.env['lokka.homepage_profile']&.cache(name, state)
+      end
+    end
+
     get '/' do
       @theme_types << :index
       @theme_types << :entries
@@ -11,9 +30,9 @@ module Lokka
                  page(params[:page] || 1).
                  per(@site.per_page).
                  order(@site.default_order)
-      @posts = apply_continue_reading(@posts)
+      @posts = homepage_profile_measure(:load_posts) { apply_continue_reading(@posts) }
 
-      @on_this_day_post = OnThisDayPost.new.find
+      @on_this_day_post = homepage_profile_measure(:on_this_day_query) { OnThisDayPost.new.find }
 
       @title = @site.title
 
@@ -26,7 +45,7 @@ module Lokka
         ])
       end
 
-      render_detect :index, :entries
+      homepage_profile_measure(:render_total) { render_detect :index, :entries }
     end
 
     get '/index.atom' do

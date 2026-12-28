@@ -14,6 +14,9 @@ BIN=/var/www/deploys/portalshit/current/bin
 */10 * * * * $BIN/run_update_search_index
 5,15,25,35,45,55 * * * * $BIN/run_update_similarity
 
+# Hatena bookmark ranking (hourly)
+13 * * * * $BIN/refresh_hatena_bookmarks >> /var/www/app/portalshit/log/hatena_bookmarks.log 2>&1
+
 # ogp cache cleanup (daily)
 30 3 * * * $BIN/cleanup_ogp_cache
 
