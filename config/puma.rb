@@ -33,6 +33,7 @@ if ENV['RACK_ENV'] == 'production'
     PumaWorkerKiller.config do |config|
       config.ram                       = 900 # mb（クラスタ全体。しきい値は 720MB）
       config.frequency                 = 5   # seconds
+      config.reaper_status_logs        = false
       config.percent_usage             = 0.80
       config.rolling_restart_frequency = 6 * 3600 # seconds
     end
