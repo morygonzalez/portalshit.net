@@ -14,14 +14,18 @@ readonly REQUEST_PATH_TO_IGNORE=$(cat "${CONFIG_DIR}/request_path_to_ignore.txt"
 mkdir -p "${LOG_AGGREGATION_DIR}"
 
 # 共通処理関数
-run_ranking_ips() {
+run_project_ruby() {
   local rbenv_bin
   rbenv_bin=$(type -P rbenv) || rbenv_bin="${HOME}/.rbenv/bin/rbenv"
   if [ -x "${rbenv_bin}" ]; then
-    RBENV_DIR="${APP_DIR}" "${rbenv_bin}" exec ruby "${RANKING_IPS_SCRIPT}" "$@"
+    RBENV_DIR="${APP_DIR}" "${rbenv_bin}" exec ruby "$@"
   else
-    ruby "${RANKING_IPS_SCRIPT}" "$@"
+    ruby "$@"
   fi
+}
+
+run_ranking_ips() {
+  run_project_ruby "${RANKING_IPS_SCRIPT}" "$@"
 }
 
 exclude_ranking_ips() {

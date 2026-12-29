@@ -25,21 +25,19 @@ send_notification() {
   json_file=$(mktemp) || return
   trap "rm -f '$json_file'" RETURN
 
-  # JSON ファイル経由で渡すことでクォーティング問題を回避
-  python3 -c "
-import json, sys
-payload = {
-    'Content': {
-        'Simple': {
-            'Subject': {'Data': sys.argv[1], 'Charset': 'UTF-8'},
-            'Body': {'Text': {'Data': sys.argv[2], 'Charset': 'UTF-8'}}
+  run_project_ruby -rjson -e '
+    subject, body, from, to = ARGV
+    puts JSON.generate(
+      Content: {
+        Simple: {
+          Subject: { Data: subject, Charset: "UTF-8" },
+          Body: { Text: { Data: body, Charset: "UTF-8" } }
         }
-    },
-    'FromEmailAddress': sys.argv[3],
-    'Destination': {'ToAddresses': [sys.argv[4]]}
-}
-json.dump(payload, open(sys.argv[5], 'w'), ensure_ascii=False)
-" "$subject" "$body" "$NOTIFY_FROM" "$NOTIFY_TO" "$json_file" || return
+      },
+      FromEmailAddress: from,
+      Destination: { ToAddresses: [to] }
+    )
+  ' -- "$subject" "$body" "$NOTIFY_FROM" "$NOTIFY_TO" > "$json_file" || return
 
   aws sesv2 send-email \
     --region "${AWS_REGION}" \
