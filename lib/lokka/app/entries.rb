@@ -16,8 +16,12 @@ module Lokka
         request.env['lokka.homepage_profile']&.finish(name)
       end
 
-      def homepage_profile_cache(name, state)
-        request.env['lokka.homepage_profile']&.cache(name, state)
+      def profile_generated_cache(name, snapshot)
+        profile = request.env['lokka.homepage_profile']
+        return unless profile
+
+        profile.cache(name, snapshot ? 'hit' : 'miss')
+        profile.cache(:"#{name}_stale", snapshot.stale?(3600)) if snapshot
       end
     end
 

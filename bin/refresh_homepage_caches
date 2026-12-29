@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+
+source "$(dirname -- "$0")/batch_container"
+
+shared_path="$DEPLOY_PATH/shared"
+cache_path="$shared_path/tmp/generated_fragments"
+exec 9>"$cache_path/.job.lock"
+if ! flock -n 9; then
+  echo "$(date -Is) homepage cache refresh skipped (lock held)"
+  exit 0
+fi
+
+if docker run "${BATCH_DOCKER_OPTIONS[@]}" --memory-swap=384m \
+  -v "$cache_path:$cache_path" \
+  -v "$shared_path/tmp/popular_entries:$shared_path/tmp/popular_entries:ro" \
+  -v "$shared_path/public/log-aggregation:$shared_path/public/log-aggregation:ro" \
+  "$BATCH_IMAGE" bundle exec ruby bin/refresh_homepage_caches.rb; then
+  exit 0
+else
+  result=$?
+  echo "$(date -Is) homepage cache refresh failed (exit $result)" >&2
+  exit "$result"
+fi

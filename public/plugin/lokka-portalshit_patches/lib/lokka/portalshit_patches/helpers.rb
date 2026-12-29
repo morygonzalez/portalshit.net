@@ -1,3 +1,5 @@
+require 'lokka/generated_cache'
+
 module Lokka
   module Helpers
     def optimized_image_source(srcset, **attributes)
@@ -137,10 +139,11 @@ module Lokka
     end
 
     def popular_keywords
-      @popular_keywords ||= PopularKeywords.keywords
-    rescue => e
-      logger.error "PopularKeywords error: #{e.class}: #{e.message}" if respond_to?(:logger)
-      []
+      @popular_keywords ||= begin
+        snapshot = GeneratedCache.popular_keywords(Lokka.root).read
+        profile_generated_cache(:search_modal, snapshot)
+        snapshot ? snapshot.value : []
+      end
     end
 
     def asset_timestamp(file_path)

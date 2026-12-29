@@ -24,8 +24,7 @@ class PopularKeywords
   end
 
   def lines
-    @lines ||=
-      open(File.join(Lokka.root, '/public/log-aggregation/query-term-ranking-all.txt')).read
+    File.read(File.join(Lokka.root, 'public/log-aggregation/query-term-ranking-all.txt'))
   end
 
   def unique
@@ -43,15 +42,23 @@ class PopularKeywords
   end
 
   def clean
+    searched = false
+    search_error = nil
     @keywords = @keywords.reject {|key, value|
       key.blank? || value.blank? || key.length < 2 || key.length > 15
     }.reject {|key, value|
       begin
-        Search.query(key).length.zero?
-      rescue Tantiny::TantivyError, Tantiny::UnexpectedNone
+        results = Search.query(key)
+        searched = true
+        results.length.zero?
+      rescue Tantiny::TantivyError, Tantiny::UnexpectedNone => error
+        search_error = error
         true
       end
     }
+    raise search_error if search_error && !searched
+
+    @keywords
   end
 
   def sort

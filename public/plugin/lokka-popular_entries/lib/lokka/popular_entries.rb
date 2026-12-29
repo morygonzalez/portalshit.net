@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 require 'open-uri'
 require 'nokogiri'
+require 'lokka/generated_cache'
 require_relative 'popular_entries/hatena_bookmark_cache'
 
 module Lokka
@@ -107,6 +108,23 @@ module Lokka
   end
 
   module Helpers
+    def cached_popular_articles
+      snapshot = GeneratedCache.popular_articles(Lokka.root, I18n.locale).read
+      profile_generated_cache(:popular_articles, snapshot)
+      snapshot ? snapshot.value : render_popular_articles
+    rescue StandardError => error
+      logger.error("Popular articles fallback failed: #{error.class}: #{error.message}")
+      ''
+    end
+
+    def render_popular_articles
+      rankings = @homepage_article_rankings ||= {
+        recent: Entry.includes(:category).popular(limit: 6),
+        hotentry: Entry.includes(:category).hotentry(limit: 6)
+      }
+      partial :_popular_articles, locals: rankings
+    end
+
     private
 
     def render_markdown_ranking(entries)
