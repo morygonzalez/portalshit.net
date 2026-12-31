@@ -14,7 +14,7 @@ module Lokka
         response = EntrySummarizer.new(params[:title], params[:body]).summarize
         result = {
           response: response,
-          stauts: response ? 200 : 400
+          status: response ? 200 : 400
         }
         content_type :json
         status result[:status]
@@ -25,7 +25,7 @@ module Lokka
         response = EntryTagGenerator.new(params[:title], params[:body], params[:tags]).generate
         result = {
           response: response,
-          stauts: response ? 200 : 400
+          status: response ? 200 : 400
         }
         content_type :json
         status result[:status]

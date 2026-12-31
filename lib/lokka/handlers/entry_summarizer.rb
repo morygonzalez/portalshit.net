@@ -1,4 +1,4 @@
-require 'openai'
+require_relative 'entry_openai_client'
 require_relative 'openai_response_text'
 
 class EntrySummarizer
@@ -33,7 +33,7 @@ EOF
   def initialize(title, body)
     @title = title
     @body = body
-    @client = OpenAI::Client.new(access_token: ENV['OPENAI_API_KEY'])
+    @client = EntryOpenAIClient.build
   end
 
   def summarize

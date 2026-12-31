@@ -1,4 +1,4 @@
-require 'openai'
+require_relative 'entry_openai_client'
 require_relative 'openai_response_text'
 
 class EntryTagGenerator
@@ -42,7 +42,7 @@ EOF
     @title = title
     @body = body
     @tags = tags
-    @client = OpenAI::Client.new(access_token: ENV['OPENAI_API_KEY'])
+    @client = EntryOpenAIClient.build
   end
 
   def generate

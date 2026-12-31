@@ -385,13 +385,18 @@ ${style}
     }
   }
 
+  getCurrentBody() {
+    const quill = Quill.find(document.querySelector('#editor'));
+    return quill ? quill.getText() : this.textarea.value;
+  }
+
   observeSummaryGenerator() {
     const checkbox = document.querySelector('input#post_generate_or_update_summary')
     checkbox.addEventListener('change', (event) => {
       const checked = event.target.checked;
       if (checked) {
         const title = document.querySelector('#post_title').value;
-        const body = document.querySelector('#editor textarea').textContent;
+        const body = this.getCurrentBody();
         const formData = new FormData();
         formData.set('title', title);
         formData.set('body', body);
@@ -424,7 +429,7 @@ ${style}
       const checked = event.target.checked;
       if (checked) {
         const title = document.querySelector('#post_title').value;
-        const body = document.querySelector('#editor textarea').textContent;
+        const body = this.getCurrentBody();
         const tags = document.querySelector('#post_tag_collection').value;
         const formData = new FormData();
         formData.set('title', title);
