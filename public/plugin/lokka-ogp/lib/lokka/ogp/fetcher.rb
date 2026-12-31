@@ -74,6 +74,7 @@ module Lokka
 
         # 取得先が公開サイトかどうかを名前解決して確かめる。キャッシュに当たる
         # 場合は DNS を引かせたくないので、exist? の後に置いている。
+        yield :network if block_given?
         unless UrlGuard.safe?(url)
           mark_failed_refresh
           return File.exist?(cache_path)
@@ -126,9 +127,10 @@ module Lokka
         File.read(cache_path)
       end
 
-      def cached_html
+      def cached_html(&observe)
         begin
           html = File.read(cache_path)
+          observe&.call(:hit)
           self.class.schedule_refresh(url) unless element.exist? || retry_deferred?
           return html
         rescue Errno::ENOENT
@@ -136,7 +138,8 @@ module Lokka
         end
 
         begin
-          return nil unless fetch
+          observe&.call(:miss)
+          return nil unless fetch(&observe)
         rescue StandardError
           # 有効期限後の再取得に失敗しても、以前の表示可能なキャッシュが
           # あればそれを返し、外部サイトの障害を 502 に波及させない。

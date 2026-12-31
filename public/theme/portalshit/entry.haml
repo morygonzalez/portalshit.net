@@ -1,13 +1,14 @@
 %article{ id: ('author-page' if @entry.link == '/morygonzalez'), itemprop: 'blogPosts', itemscope: true, itemtype: 'https://schema.org/BlogPosting' }
   %header
     - if @entry.type == 'Post'
-      %nav.prevnext
-        .prev
-          - if @entry.next
-            = link_to @entry.next.title, @entry.next.link, rel: :prev, title: @entry.next.title
-        .next
-          - if @entry.prev
-            = link_to @entry.prev.title, @entry.prev.link, rel: :next, title: @entry.prev.title
+      - page_profile_measure(:adjacent_entries) do
+        %nav.prevnext
+          .prev
+            - if @entry.next
+              = link_to @entry.next.title, @entry.next.link, rel: :prev, title: @entry.next.title
+          .next
+            - if @entry.prev
+              = link_to @entry.prev.title, @entry.prev.link, rel: :next, title: @entry.prev.title
     %h1.title{ itemprop: 'name' }= link_to @entry.title, @entry.link, itemprop: 'url'
     %section.meta
       %time{ datetime: @entry.created_at.iso8601 }= l(@entry.created_at, format: :long)
@@ -15,58 +16,60 @@
         %time.updated{ datetime: @entry.updated_at.iso8601, itemprop: 'dateModified', title: "#{t('theme.last_updated')}: #{l(@entry.updated_at, format: :long)}" }= t('theme.edited')
       - if @entry.category
         == | @#{link_to @entry.category.title, "/category/#{@entry.category.slug}/", itemprop: 'articleSection'}
-    %aside{ style: 'display: none'}
-      %meta{ content: @entry.link, itemprop: 'mainEntityOfPage', itemscope: true, itemtype: 'https://schema.org/WebPage' }
-      %time{ datetime: @entry.created_at.iso8601, itemprop: 'datePublished' }= @entry.created_at
-      %span{ itemprop: 'headline' }= truncate(strip_tags(@entry.body).strip.gsub(/[\t]+/, ' ').gsub(/[\r\n]/, ''), length: 100)
-      %span{ itemprop: 'author' }= @entry.user.name
-      %div{ itemprop: :publisher, itemscope: true, itemtype: 'https://schema.org/Organization' }
-        %div{ itemprop: 'logo', itemscope: true, itemtype: 'https://schema.org/ImageObject' }
-          %meta{ content: 'https://portalshit.net/theme/portalshit/ogp_image.png', itemprop: :url }
-          %meta{ content: '350', itemprop: :width }
-          %meta{ content: '255', itemprop: :height }
-        %meta{ content: @entry.user.name, itemprop: :name }
-      %div{ itemprop: :image, itemscope: true, itemtype: 'https://schema.org/ImageObject' }
-        - if @entry.images.present?
-          %meta{ itemprop: :url, content: Lokka::ImageProxy.url(@entry.images.first, '350x') }
-        - else
-          %meta{ itemprop: :url, content: 'https://images.portalshit.net/350x/https://portalshit.net/theme/portalshit/ogp_image.png' }
-        %meta{ itemprop: :width, content: 350 }
-        %meta{ itemprop: :height, content: 255 }
+    - page_profile_measure(:metadata) do
+      %aside{ style: 'display: none'}
+        %meta{ content: @entry.link, itemprop: 'mainEntityOfPage', itemscope: true, itemtype: 'https://schema.org/WebPage' }
+        %time{ datetime: @entry.created_at.iso8601, itemprop: 'datePublished' }= @entry.created_at
+        %span{ itemprop: 'headline' }= truncate(strip_tags(@entry.body).strip.gsub(/[\t]+/, ' ').gsub(/[\r\n]/, ''), length: 100)
+        %span{ itemprop: 'author' }= @entry.user.name
+        %div{ itemprop: :publisher, itemscope: true, itemtype: 'https://schema.org/Organization' }
+          %div{ itemprop: 'logo', itemscope: true, itemtype: 'https://schema.org/ImageObject' }
+            %meta{ content: 'https://portalshit.net/theme/portalshit/ogp_image.png', itemprop: :url }
+            %meta{ content: '350', itemprop: :width }
+            %meta{ content: '255', itemprop: :height }
+          %meta{ content: @entry.user.name, itemprop: :name }
+        %div{ itemprop: :image, itemscope: true, itemtype: 'https://schema.org/ImageObject' }
+          - if @entry.images.present?
+            %meta{ itemprop: :url, content: Lokka::ImageProxy.url(@entry.images.first, '350x') }
+          - else
+            %meta{ itemprop: :url, content: 'https://images.portalshit.net/350x/https://portalshit.net/theme/portalshit/ogp_image.png' }
+          %meta{ itemprop: :width, content: 350 }
+          %meta{ itemprop: :height, content: 255 }
 
   .body{ itemprop: 'articleBody' }
-    = @entry.body_with_toc
+    = page_profile_measure(:article_body) { @entry.body_with_toc }
 
   %footer.footer
-    = @entry.tags_to_html
-    .comment== #{link_to "#{t('comments')} (#{@entry.public_comments.size})", "#{@entry.link}#comment_form"}
+    = page_profile_measure(:entry_tags) { @entry.tags_to_html }
+    .comment== #{link_to "#{t('comments')} (#{page_profile_measure(:comment_count) { @entry.public_comments.size }})", "#{@entry.link}#comment_form"}
     .created_at== #{l @entry.created_at, format: :long}
     - if logged_in?
       .edit= link_to t('edit'), @entry.edit_link
 
 %aside
-  - if @entry.type == 'Post' && (@entry.next || @entry.prev)
-    %section.entries-list.prevnext-articles
-      %h3= t('theme.related.prevnext')
-      .items
-        - if @entry.next
-          = partial :_entry_list_item, locals: { post: @entry.next, type: 'next-article' }
-        - else
-          .item.empty{ type: 'next-article' }
-            %p= t('theme.related.latest')
-        - if @entry.prev
-          = partial :_entry_list_item, locals: { post: @entry.prev, type: 'prev-article' }
-        - else
-          .item.empty{ type: 'prev-article' }
-            %p= t('theme.related.oldest')
-
-  = partial :related
+  - page_profile_measure(:adjacent_entries) do
+    - if @entry.type == 'Post' && (@entry.next || @entry.prev)
+      %section.entries-list.prevnext-articles
+        %h3= t('theme.related.prevnext')
+        .items
+          - if @entry.next
+            = partial :_entry_list_item, locals: { post: @entry.next, type: 'next-article' }
+          - else
+            .item.empty{ type: 'next-article' }
+              %p= t('theme.related.latest')
+          - if @entry.prev
+            = partial :_entry_list_item, locals: { post: @entry.prev, type: 'prev-article' }
+          - else
+            .item.empty{ type: 'prev-article' }
+              %p= t('theme.related.oldest')
+  = page_profile_measure(:related_entries) { partial :related }
 
   %section.comments
     %h3#comments-section= t('comments')
     - if @comment_submission_message
       .flash-notice= t(@comment_submission_message)
-    %ul.comment-list
-      - @entry.public_comments.root_comments.reverse.each do |comment|
-        = haml :'theme/portalshit/comment_item', layout: false, locals: { comment: comment }
-    = partial :comment, locals: { disabled: comment_disallowed_slugs&.include?(@entry.slug) }
+    - page_profile_measure(:comments) do
+      %ul.comment-list
+        - @entry.public_comments.root_comments.reverse.each do |comment|
+          = haml :'theme/portalshit/comment_item', layout: false, locals: { comment: comment }
+      = partial :comment, locals: { disabled: comment_disallowed_slugs&.include?(@entry.slug) }

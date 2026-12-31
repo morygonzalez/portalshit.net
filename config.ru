@@ -4,8 +4,9 @@ require './init'
 require 'lokka/middleware/bad_request'
 
 if Lokka::App.production?
-  require 'lokka/middleware/homepage_profile'
+  require 'lokka/middleware/page_profile'
   use Lokka::Middleware::HomepageProfile
+  use Lokka::Middleware::PageProfile
   require 'lokka/middleware/exception_notifier'
   use Lokka::Middleware::ExceptionNotifier,
     ses: {

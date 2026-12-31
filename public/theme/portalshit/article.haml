@@ -9,7 +9,7 @@
       %meta{ content: post.link, itemprop: 'mainEntityOfPage', itemscope: true, itemtype: 'https://schema.org/WebPage' }
       %time{ datetime: post.created_at.iso8601, itemprop: 'datePublished' }= post.created_at
       %time{ datetime: post.updated_at.iso8601, itemprop: 'dateModified' }= post.updated_at
-      %span{ itemprop: 'headline' }= post.long_description
+      %span{ itemprop: 'headline' }= page_profile_measure(:list_excerpts) { post.long_description }
       %span{ itemprop: 'author' }= post.user.name
       %div{ itemprop: :publisher, itemscope: true, itemtype: 'https://schema.org/Person' }
         %div{ itemprop: 'logo', itemscope: true, itemtype: 'https://schema.org/ImageObject' }
@@ -18,14 +18,14 @@
           %meta{ content: '128', itemprop: :height }
         %meta{ content: 'morygonzalez', itemprop: :name }
       %div{ itemprop: :image, itemscope: true, itemtype: 'https://schema.org/ImageObject' }
-        %meta{ itemprop: :url, content: post.cover_image }
+        %meta{ itemprop: :url, content: page_profile_measure(:image_processing) { post.cover_image } }
         %meta{ itemprop: :width, content: 350 }
         %meta{ itemprop: :height, content: 255 }
   .body{ itemprop: 'articleBody' }
-    ~ post.body
+    ~ page_profile_measure(:list_excerpts) { post.body }
   %footer.footer
     = post.tags_to_html
-    .comment== #{link_to "#{t('comments')} (#{post.public_comments.size})", "#{post.link}#comment_form"}
+    .comment== #{link_to "#{t('comments')} (#{page_profile_measure(:comment_count) { post.public_comments.size }})", "#{post.link}#comment_form"}
     .created_at== #{l post.created_at, format: :long}
     - if logged_in?
       .edit= link_to t('edit'), post.edit_link

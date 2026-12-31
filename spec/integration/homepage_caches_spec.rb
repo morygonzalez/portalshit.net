@@ -70,7 +70,8 @@ describe 'Generated homepage caches' do
     expect(article_html).to eq(fallback)
     expect(modal_keywords).to eq(['京都', 'Ruby'])
     expect(records.last[:cache]).to include(popular_articles: 'hit', popular_articles_stale: true, search_modal: 'hit')
-    expect(records.last[:phases_ms]).to include(:popular_articles, :search_modal)
+    expect(records.last[:phases_ms]).to include(:load_posts, :on_this_day_query, :render_total, :recent_cards,
+                                             :popular_articles, :search_modal, :layout)
 
     get '/categories'
     expect(last_response.status).to eq(200)

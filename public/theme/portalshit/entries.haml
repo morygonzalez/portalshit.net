@@ -1,3 +1,3 @@
 - @posts.each do |post|
-  = partial :article, locals: { post: post }
-= paginate @posts
+  = page_profile_measure(:list_cards) { partial :article, locals: { post: post } }
+= page_profile_measure(:pagination) { paginate @posts }

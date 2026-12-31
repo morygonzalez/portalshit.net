@@ -147,11 +147,17 @@ module Lokka
       @title = @entry.title
 
       @bread_crumbs = [{ name: t('home'), link: '/' }]
-      @bread_crumbs << { name: @entry.category.title, link: @entry.category.link } if @entry.category
-      @bread_crumbs << { name: @entry.title, link: @entry.link }
+      page_profile_measure(:entry_metadata) do
+        @bread_crumbs << { name: @entry.category.title, link: @entry.category.link } if @entry.category
+        @bread_crumbs << { name: @entry.title, link: @entry.link }
+      end
+      if Middleware::PageProfile.current&.page_type == :entry && @entry.published?
+        profile_page(:entry, @bread_crumbs.last[:link])
+      end
 
       if (request.get? || request.head?) && @entry.published? && markdown_requested?
-        return render_markdown("<h1>#{h(@entry.title)}</h1>\n#{@entry.body}")
+        body = page_profile_measure(:article_body) { @entry.body }
+        return render_markdown("<h1>#{h(@entry.title)}</h1>\n#{body}")
       end
 
       render_detect_with_options type, :entry

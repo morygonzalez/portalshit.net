@@ -2,6 +2,7 @@
 
 require 'lokka'
 require 'lokka/manual_redirects'
+require 'lokka/middleware/page_profile'
 require 'lokka/helpers/markdown_helper'
 require 'lokka/middleware/force_utf8'
 require 'lokka/middleware/reject_invalid_query_keys'
@@ -99,8 +100,11 @@ module Lokka
       if custom_permalink?
         return redirect(request.path.sub(%r{/$}, '')) if %r{/$}.match?(request.path)
 
-        correct_path = custom_permalink_fix(request.path)
-        return redirect(correct_path) if correct_path
+        correct_path = page_profile_measure(:permalink_fix) { custom_permalink_fix(request.path) }
+        if correct_path
+          profile_page(:entry)
+          return redirect(correct_path)
+        end
 
         if request.path =~ /\A\/(?!admin).+?\/edit\z/
           entry_path = request.path.gsub(/\/edit\z/, '')
@@ -108,9 +112,12 @@ module Lokka
           name = @entry.class.name.downcase.pluralize
           return redirect to("admin/#{name}/#{@entry.id}/edit")
         else
-          @entry = custom_permalink_entry(request.path)
+          @entry = page_profile_measure(:permalink_lookup) { custom_permalink_entry(request.path) }
           status 200
-          return setup_and_render_entry if @entry
+          if @entry
+            profile_page(:entry)
+            return page_profile_measure(:render_total) { setup_and_render_entry }
+          end
         end
 
         status 404

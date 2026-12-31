@@ -33,10 +33,12 @@ module Lokka
     end
 
     def render_markdown_entries(posts, links: [])
-      articles = posts.map do |post|
-        "<h2>#{markdown_link(post.title, post.link)}</h2>\n#{post.body}"
+      articles = page_profile_measure(:list_excerpts) do
+        posts.map do |post|
+          "<h2>#{markdown_link(post.title, post.link)}</h2>\n#{post.body}"
+        end
       end
-      pagination = paginate(posts)
+      pagination = page_profile_measure(:pagination) { paginate(posts) }
       # Only keep the links from the pagination controls.
       page_links = Nokogiri::HTML5.fragment(pagination.to_s).css('a').map(&:to_html).join(' ')
       navigation = markdown_link_list(links) if links.any?

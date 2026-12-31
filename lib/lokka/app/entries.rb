@@ -3,21 +3,29 @@
 module Lokka
   class App
     helpers do
-      def homepage_profile_measure(name, &block)
-        profile = request.env['lokka.homepage_profile']
+      def page_profile
+        request.env['lokka.homepage_profile'] || Middleware::PageProfile.current
+      end
+
+      def profile_page(type, path = nil)
+        profile = Middleware::PageProfile.current
+        return unless profile
+
+        profile.page_type = type
+        profile.path = path&.split(/[?#]/, 2)&.first
+      end
+
+      def profile_cache(name, state)
+        page_profile&.cache(name, state)
+      end
+
+      def page_profile_measure(name, &block)
+        profile = page_profile
         profile ? profile.measure(name, &block) : block.call
       end
 
-      def homepage_profile_start(name)
-        request.env['lokka.homepage_profile']&.start(name)
-      end
-
-      def homepage_profile_finish(name)
-        request.env['lokka.homepage_profile']&.finish(name)
-      end
-
       def profile_generated_cache(name, snapshot)
-        profile = request.env['lokka.homepage_profile']
+        profile = page_profile
         return unless profile
 
         profile.cache(name, snapshot ? 'hit' : 'miss')
@@ -34,22 +42,24 @@ module Lokka
                  page(params[:page] || 1).
                  per(@site.per_page).
                  order(@site.default_order)
-      @posts = homepage_profile_measure(:load_posts) { apply_continue_reading(@posts) }
+      @posts = page_profile_measure(:load_posts) { apply_continue_reading(@posts) }
 
-      @on_this_day_post = homepage_profile_measure(:on_this_day_query) { OnThisDayPost.new.find }
+      @on_this_day_post = page_profile_measure(:on_this_day_query) { OnThisDayPost.new.find }
 
       @title = @site.title
 
       @bread_crumbs = [{ name: t('home'), link: '/' }]
 
       if markdown_requested?
-        return render_markdown_entries(@posts, links: [
-          [t('archives.title'), '/archives'],
-          [t('popular_entries'), '/popular']
-        ])
+        return page_profile_measure(:render_total) do
+          render_markdown_entries(@posts, links: [
+            [t('archives.title'), '/archives'],
+            [t('popular_entries'), '/popular']
+          ])
+        end
       end
 
-      homepage_profile_measure(:render_total) { render_detect :index, :entries }
+      page_profile_measure(:render_total) { render_detect :index, :entries }
     end
 
     get '/index.atom' do
@@ -90,13 +100,18 @@ module Lokka
       @theme_types << :category
       @theme_types << :entries
 
-      @category = Category.get_by_fuzzy_slug(params[:slug]) || halt(404)
+      profile_page(:category)
+      @category = page_profile_measure(:category_lookup) { Category.get_by_fuzzy_slug(params[:slug]) } || halt(404)
+      profile_page(:category, @category.link) if Middleware::PageProfile.current
       @posts = @category.entries.published.
                  includes(:category, :tags, :user).
                  page(params[:page] || 1).
                  per(@site.per_page).
                  order(@site.default_order)
-      @posts = apply_continue_reading(@posts)
+      @posts = page_profile_measure(:load_posts) do
+        @posts.load if Middleware::PageProfile.current
+        page_profile_measure(:prepare_excerpts) { apply_continue_reading(@posts) }
+      end
 
       @title = @category.title
 
@@ -104,31 +119,36 @@ module Lokka
 
       @bread_crumbs << { name: @category.title, link: @category.link }
 
-      return render_markdown_entries(@posts) if markdown_requested?
+      return page_profile_measure(:render_total) { render_markdown_entries(@posts) } if markdown_requested?
 
-      render_detect :category, :entries
+      page_profile_measure(:render_total) { render_detect :category, :entries }
     end
 
     get '/tags/:name' do
       @theme_types << :tag
       @theme_types << :entries
 
-      @tag = Tag.where(name: params[:name]).first || halt(404)
+      profile_page(:tag)
+      @tag = page_profile_measure(:tag_lookup) { Tag.where(name: params[:name]).first } || halt(404)
+      profile_page(:tag, @tag.link) if Middleware::PageProfile.current
       @posts = @tag.entries.published.
                  includes(:category, :tags, :user).
                  page(params[:page]).
                  per(@site.per_page).
                  order(@site.default_order)
-      @posts = apply_continue_reading(@posts)
+      @posts = page_profile_measure(:load_posts) do
+        @posts.load if Middleware::PageProfile.current
+        page_profile_measure(:prepare_excerpts) { apply_continue_reading(@posts) }
+      end
 
       @title = @tag.name
 
       @bread_crumbs = [{ name: t('home'), link: '/' },
                        { name: @tag.name, link: @tag.link }]
 
-      return render_markdown_entries(@posts) if markdown_requested?
+      return page_profile_measure(:render_total) { render_markdown_entries(@posts) } if markdown_requested?
 
-      render_detect :tag, :entries
+      page_profile_measure(:render_total) { render_detect :tag, :entries }
     end
 
     get %r{/([\d]{4})/([\d]{2})/} do |year, month|
@@ -180,13 +200,14 @@ module Lokka
     end
 
     get %r{/([_/0-9a-zA-Z-]+)} do |id_or_slug|
-      @entry = Entry.get_by_fuzzy_slug(id_or_slug) || halt(404)
+      profile_page(:entry)
+      @entry = page_profile_measure(:entry_lookup) { Entry.get_by_fuzzy_slug(id_or_slug) } || halt(404)
 
       redirect to(@entry.link) if @entry.type == 'Post' && custom_permalink?
 
       @comment = Comment.new
 
-      setup_and_render_entry
+      page_profile_measure(:render_total) { setup_and_render_entry }
     end
 
     # comment

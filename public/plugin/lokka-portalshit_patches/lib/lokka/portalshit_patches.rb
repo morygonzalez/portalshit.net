@@ -27,7 +27,7 @@ class Entry
   alias original_long_body body
   def long_body_with_figure
     @long_body_with_figure ||=
-      begin
+      Lokka::Middleware::PageProfile.measure(:article_html_processing) do
         doc = Nokogiri::HTML.fragment(original_long_body)
         doc.css('img:root, p:root > img').each do |img|
           caption = img.remove_attribute('title')
@@ -73,7 +73,7 @@ class Entry
   end
 
   def images
-    @images ||= begin
+    @images ||= Lokka::Middleware::PageProfile.measure(:image_extraction) do
       # cover_image は記事一覧や前後記事でも呼ばれる。body は lokka-ogp により
       # 外部 URL の取得を伴うため、画像 URL の抽出には変換前の本文を使う。
       doc = Nokogiri::HTML.fragment(long_body)

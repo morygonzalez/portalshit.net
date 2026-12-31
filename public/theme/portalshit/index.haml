@@ -2,7 +2,7 @@
   %h2= t('about')
   .description= @site.description
 
-= homepage_profile_measure(:recent_cards) { partial :_recent_entries, locals: { posts: @posts } }
+= page_profile_measure(:recent_cards) { partial :_recent_entries, locals: { posts: @posts } }
 
 - if @on_this_day_post
   %section#on_this_day.popular
@@ -11,9 +11,9 @@
       %span.years-ago= "#{Date.current.year - @on_this_day_post.created_at.year}年前"
     %section.recent
       .new-entry
-        = homepage_profile_measure(:on_this_day_card) { partial :_entry_cards_featured, locals: { post: @on_this_day_post } }
+        = page_profile_measure(:on_this_day_card) { partial :_entry_cards_featured, locals: { post: @on_this_day_post } }
 
 %section#popular_entries
   %h2= link_to t('popular_entries'), '/popular'
   %section
-    = homepage_profile_measure(:popular_articles) { cached_popular_articles }
+    = page_profile_measure(:popular_articles) { cached_popular_articles }

@@ -10,6 +10,9 @@ module Lokka
     def render_detect_with_options(*names, **options)
       ret = ''
       options[:layout] = 'layout'
+      if page_profile
+        options[:layout_options] = (options[:layout_options] || {}).merge(lokka_profile_layout: true)
+      end
       names.flatten.each do |name|
         out = render_any(name, **options)
         unless out.blank?
@@ -51,6 +54,13 @@ module Lokka
     end
 
     private
+
+    def render_like_sinatra(engine, data, options = {}, locals = {}, &block)
+      # Padrino passes layout_options to its recursive call for the layout alone.
+      return super unless options.delete(:lokka_profile_layout)
+
+      page_profile_measure(:layout) { super }
+    end
 
     def resolve_layout(layout, options = {})
       views = options[:views]

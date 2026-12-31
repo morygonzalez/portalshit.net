@@ -25,7 +25,7 @@ module Lokka
         RequestStore[:ogp_self_host] ||= request.host
 
         content_for :header do
-          ogp.merge(twitter_card).to_meta_tags
+          page_profile_measure(:ogp_metadata) { ogp.merge(twitter_card).to_meta_tags }
         end
       end
     end

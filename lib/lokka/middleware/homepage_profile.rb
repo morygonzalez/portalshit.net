@@ -12,7 +12,6 @@ module Lokka
         def initialize
           @started = clock
           @phases = Hash.new(0.0)
-          @starts = {}
           @cache = {}
           @sql_count = 0
           @sql_ms = 0.0
@@ -23,15 +22,6 @@ module Lokka
           yield
         ensure
           @phases[name] += (clock - started) * 1000
-        end
-
-        def start(name)
-          @starts[name] = clock
-        end
-
-        def finish(name)
-          started = @starts.delete(name)
-          @phases[name] += (clock - started) * 1000 if started
         end
 
         def cache(name, state)

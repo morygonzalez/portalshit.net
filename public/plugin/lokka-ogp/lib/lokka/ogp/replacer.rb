@@ -18,8 +18,8 @@ module Lokka
           begin
             local, remote = candidates.partition {|_node, url| LocalEntry.self_host?(url) }
 
-            replace_local(local)
-            replace_remote(remote)
+            Middleware::PageProfile.measure(:ogp_local_cards) { replace_local(local) } unless local.empty?
+            Middleware::PageProfile.measure(:ogp_remote_cards) { replace_remote(remote) } unless remote.empty?
 
             doc.to_s.html_safe
           end
@@ -57,18 +57,27 @@ module Lokka
 
         # Parallel はブロックの arity が 2 だと (item, index) を渡すので、
         # 引数は 1 つで受けて中で分解する。
+        profile = Middleware::PageProfile.current
         fetched = Parallel.map(uncached_urls, in_threads: 3) do |url|
+          events = [] if profile
+          observe = ->(event) { events << event } if events
           html = begin
-                   Lokka::OGP::Fetcher.new(url).cached_html
+                   Lokka::OGP::Fetcher.new(url).cached_html(&observe)
                  rescue StandardError => e
                    # 1 本のリンクの取得失敗で記事全体を 500 にしない。
                    puts "[lokka-ogp] failed to fetch OGP for #{url}: #{e.class}: #{e.message}"
                    nil
                  end
-          [url, html]
+          [url, html, events]
         end
 
-        fetched = fetched.to_h
+        if profile
+          events = fetched.flat_map(&:last)
+          profile.count_cache(:ogp_disk, hits: events.count(:hit), misses: events.count(:miss))
+          profile.count_cache(:ogp_request, hits: cached.size, misses: uncached_urls.size)
+          profile.increment(:ogp_network_attempts, events.count(:network))
+        end
+        fetched = fetched.to_h { |url, html, _| [url, html] }
         request_cache.merge!(fetched) if request_cache
         html_by_url = cached.merge(fetched)
 
