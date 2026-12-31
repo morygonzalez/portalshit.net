@@ -3,8 +3,9 @@
 ## 計測
 
 本番の GET / のオリジン処理を全件計測し、Puma の標準出力ログ
-`/var/www/app/portalshit/log/puma_access.log` に `homepage_profile ` で始まる
-JSON 1 行を出力する。Cookie、IP、SQL 本文、クエリパラメータの値は記録しない。
+`/var/www/app/portalshit/log/puma_access.log` に、`event` が `page_profile`、
+`page_type` が `homepage`、`path` が `/` のJSONを1行出力する。
+Cookie、IP、SQL 本文、クエリパラメータの値は記録しない。
 
 - `total_ms`: Rack アプリ呼び出しの経過時間（レスポンスボディ送信、Nginx の待ち時間、Cloudflare は含まない）。
 - `sql_count` / `sql_ms`: 同じスレッド・Fiber での SQL 呼び出し件数・時間（クエリキャッシュと SCHEMA を除外）。
@@ -19,8 +20,11 @@ JSON 1 行を出力する。Cookie、IP、SQL 本文、クエリパラメータ�
 Cloudflare のキャッシュヒットはオリジンに到達せず計測対象外。
 
 ```sh
-grep '^homepage_profile ' /var/www/app/portalshit/log/puma_access.log | sed 's/^homepage_profile //'
+rbenv exec bundle exec ruby bin/analyze_page_profiles.rb --path / \
+  /var/www/app/portalshit/log/puma_access.log
 ```
+
+集計スクリプトは、切り替え前の `homepage_profile ` 接頭辞付きログもトップページの記録として集計する。
 
 ## Hatena ランキング
 

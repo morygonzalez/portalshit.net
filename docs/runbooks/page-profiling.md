@@ -2,23 +2,23 @@
 
 ## 本番での取得
 
-本番の共有設定 `/var/www/deploys/portalshit/shared/.env` で `PAGE_PROFILE_SAMPLE_RATE` に `0`〜`1` の割合を設定する。既定値と無効値は `0`。反映にはPumaの再起動が必要。GET のサンプリングは処理の開始時に行うため、高速な応答も比較対象に入る。トップページはこれまでどおり全件を記録する。 [Puma の再起動手順](deploy.md#puma-の再起動) [既存トップページログの抽出手順](homepage-profiling.md)
+本番の共有設定 `/var/www/deploys/portalshit/shared/.env` で `PAGE_PROFILE_SAMPLE_RATE` に `0`〜`1` の割合を設定する。既定値と無効値は `0`。反映にはPumaの再起動が必要。GET のサンプリングは処理の開始時に行うため、高速な応答も比較対象に入る。トップページはこの設定にかかわらず全件を記録する。 [Puma の再起動手順](deploy.md#puma-の再起動) [トップページの集計手順](homepage-profiling.md)
 
 対象はオリジンに到達したトップ、カテゴリー、タグ、個別記事の GET。Cloudflare のエッジキャッシュヒットは対象外。追加計測は有限の観測窓から始める。監視日報の対象3種では500ms以上が72件/日なので、10%のサンプリングでは同じ分布でも約7件/日しか見込めない。まず通常トラフィックで1時間、`1` で記録し、その間のCPU、PumaのRSS、ディスク使用量、Nginxの上流応答時間を前後の同等時間帯と確認する。余裕があれば通常トラフィックの時間帯を含めて24時間まで取得する。継続観測でログ量を抑える必要があれば `0.1` に下げ、少数のページや遅延が再発する時間帯は観測日数を延ばす。観測後は `0` に戻す。
 
 ローカルの44行は平均658 B、最大809 B。1万件あたり約6.6 MB（非圧縮、トップページ分を除く）。Rubyの模擬計測では、通知購読を有効にした同じプロセスで、SQL通知30件、計測ブロック12回のリクエストを比較した。サンプルを計測してJSONを生成する差は約4〜10 µs/件だった。実ファイルへの出力、ログの競合、本番同時実行時の差はこの値に含まれない。
 
-- 追加ログは `/var/www/app/portalshit/log/puma_access.log` に `event: page_profile` のJSON Linesとして出力する。ローテーションで観測期間が分割されたら、期間をカバーするログをまとめて分析する。
+- 全ページ種別のプロファイルログは `/var/www/app/portalshit/log/puma_access.log` に `event: page_profile` のJSON Linesとして出力する。ローテーションで観測期間が分割されたら、期間をカバーするログをまとめて分析する。
 - `timestamp` はUTC。 `page_type`、`status`、`format`、公開モデルから取った `path`、クエリ有無だけを示す `query` を記録する。未解決・非公開記事・一部リダイレクトのパスは `null`。汎用記事ルートで処理した404は `entry` に含まれる。Rackの外まで伝播した例外は `status: null`、`format: other` で比較する。例外の再送出前にSES通知が走る場合、通知時間も `total_ms` に含まれ得る。
 - Cookie、IP、クエリ値、SQL本文、外部URL、記事本文、コメント内容は記録しない。公開パス以外の識別が必要な場合は集計値を用いる。
 - `total_ms` はRackアプリ内の時間。Rackがレスポンスを返した後のボディ送信やNginx/Pumaの待ち時間は含まない。平均100ms以下、P95 250ms以下、P99 500ms以下はNginxの `upstream_response_time` で同時間帯に判定する。
 
 ## 集計
 
-分析スクリプトには Puma のログをそのまま渡せる。別ホストで集計する場合は、対象期間のプロファイル行だけを抽出する。
+分析スクリプトには Puma のログをそのまま渡せる。旧形式の `homepage_profile ` 接頭辞付きレコードと、新しい `page_type: homepage` のJSON Linesを同じログ内で集計できる。別ホストで集計する場合は、対象期間のプロファイル行だけを抽出する。
 
 ```sh
-grep -E '^(homepage_profile |\{.*"event":"page_profile"\})' \
+grep -E '^(homepage_profile |\{.*"event"[[:space:]]*:[[:space:]]*"page_profile")' \
   /var/www/app/portalshit/log/puma_access.log > page-profiles.log
 ```
 

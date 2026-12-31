@@ -4,7 +4,7 @@ module Lokka
   class App
     helpers do
       def page_profile
-        request.env['lokka.homepage_profile'] || Middleware::PageProfile.current
+        Middleware::PageProfile.current
       end
 
       def profile_page(type, path = nil)

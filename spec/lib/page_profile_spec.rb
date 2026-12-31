@@ -51,7 +51,7 @@ RSpec.describe Lokka::Middleware::PageProfile do
     expect(records.map { |record| record[:sql_count] }).to eq([1, 2])
   end
 
-  it 'skips disabled, homepage, non-GET and unclassified requests' do
+  it 'skips disabled non-homepage, non-GET and unclassified requests' do
     classified = lambda do |_|
       described_class.current&.page_type = :category
       response
@@ -59,11 +59,42 @@ RSpec.describe Lokka::Middleware::PageProfile do
     logger = ->(record) { records << record }
     described_class.new(classified, sample_rate: 0, logger: logger).call(rack_env)
     middleware = described_class.new(classified, sample_rate: 1, logger: logger)
-    middleware.call(rack_env.merge('PATH_INFO' => '/'))
+    middleware.call(rack_env.merge('PATH_INFO' => '/admin'))
+    middleware.call(rack_env.merge('REQUEST_METHOD' => 'POST', 'PATH_INFO' => '/'))
     middleware.call(rack_env.merge('REQUEST_METHOD' => 'POST'))
     described_class.new(->(_) { response }, sample_rate: 1, logger: logger).call(rack_env)
 
     expect(records).to be_empty
+  end
+
+  it 'writes homepage and category requests as the same plain JSON schema' do
+    app = lambda do |request|
+      profile = described_class.current
+      if request['PATH_INFO'] != '/'
+        profile.page_type = :category
+        profile.path = request['PATH_INFO']
+      end
+      profile.measure(:render_total) { instrument_sql(name: 'Post Load') }
+      response
+    end
+
+    homepage = described_class.new(app, sample_rate: 0)
+    category = described_class.new(app, sample_rate: 1)
+    valid_json_lines = satisfy do |stdout|
+      home_record, category_record = stdout.lines.map { |line| JSON.parse(line) }
+      expect(stdout.lines.size).to eq(2)
+      expect(home_record).to include('event' => 'page_profile', 'page_type' => 'homepage', 'path' => '/',
+                                     'sql_count' => 1, 'status' => 200, 'format' => 'html')
+      expect(category_record).to include('event' => 'page_profile', 'page_type' => 'category',
+                                         'path' => '/category/example', 'sql_count' => 1)
+      expect(home_record.keys).to match_array(category_record.keys)
+      expect(home_record.fetch('phases_ms')).to have_key('render_total')
+      true
+    end
+    expect do
+      expect(homepage.call(rack_env.merge('PATH_INFO' => '/'))).to equal(response)
+      expect(category.call(rack_env)).to equal(response)
+    end.to output(valid_json_lines).to_stdout
   end
 
   it 'preserves exceptions and clears the profile even when logging fails' do

@@ -2,7 +2,7 @@
 
 require_relative 'spec_helper'
 require 'lokka/refresh_homepage_caches'
-require 'lokka/middleware/homepage_profile'
+require 'lokka/middleware/page_profile'
 require 'tmpdir'
 
 describe 'Generated homepage caches' do
@@ -18,7 +18,7 @@ describe 'Generated homepage caches' do
   let(:records) { [] }
 
   def app
-    @app ||= Lokka::Middleware::HomepageProfile.new(Lokka::App, logger: ->(record) { records << record })
+    @app ||= Lokka::Middleware::PageProfile.new(Lokka::App, sample_rate: 0, logger: ->(record) { records << record })
   end
 
   def article_html
@@ -53,6 +53,7 @@ describe 'Generated homepage caches' do
     expect(modal_keywords).to eq([])
     fallback = article_html
     expect(fallback).to include('Ranking example', 'Original summary', post.bookmark_url)
+    expect(records.last).to include(event: 'page_profile', page_type: :homepage, path: '/')
     expect(records.last[:cache]).to include(popular_articles: 'miss', search_modal: 'miss')
 
     renderer = Lokka::RefreshHomepageCaches::Renderer.new!
