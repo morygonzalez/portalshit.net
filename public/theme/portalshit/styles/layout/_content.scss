@@ -157,6 +157,7 @@ $article-body-max-width: 780px;
           object-fit: cover;
 
           &.default {
+            width: 75%;
             max-height: none;
             object-fit: contain;
           }
