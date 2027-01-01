@@ -20,11 +20,11 @@ reCAPTCHA 検証に失敗した POST は 402 を返す。402 POST を閲覧エ�
 
 ## サーバーメトリクスと遅延・5xx集計
 
-区分別の応答時間・遅延集計の仕様と運用手順は [Nginx 応答時間と Slow Requests](upstream-response-time.md) を参照する。
+公開サイトの応答時間・遅延集計の仕様と運用手順は [Nginx 応答時間と Slow Requests](upstream-response-time.md) を参照する。
 
 新しいサーバーメトリクスは `log/server-metrics/YYYY-MM-v3.tsv` に保存する。既存の月別ファイルと v2 は変更せず、管理画面/API は3形式を読み込む。CPU I/O Wait (`cpu_iowait`) と Steal (`cpu_steal`) は sysstat の直近サンプルから取得する百分率。旧ファイルや取得不能の値は `NA` として扱い、平均計算でゼロにしない。既存の 100-Idle には I/O Wait や Steal も含まれる。
 
-`nginx-slow-requests-{today,yesterday,30-days}.txt` は Upstream Response Time が500ms以上のリクエストを同じログ抽出条件（静的ファイルの既存除外パターン、imageproxy、チャット API を除外）で集計する。単一の数値として解析できる upstream_response_time のみ対象とし、再試行などの複数値は除外する。列は Status / Method / Path / Count / Avg(ms) / Max(ms)。件数の降順（同数なら最大値の降順）で上位100組を公開する。平均・最大は500ms以上の該当リクエストのみを対象とする。
+`nginx-slow-requests-{today,yesterday,30-days}.txt` は Upstream Response Time が500ms以上のリクエストを同じログ抽出条件（管理画面、静的ファイルの既存除外パターン、imageproxy、チャット API を除外）で集計する。単一の数値として解析できる upstream_response_time のみ対象とし、再試行などの複数値は除外する。列は Status / Method / Path / Count / Avg(ms) / Max(ms)。件数の降順（同数なら最大値の降順）で上位100組を公開する。平均・最大は500ms以上の該当リクエストのみを対象とする。
 
 `server-error-detail-ranking-{today,yesterday,30-days}.txt` はすべての5xxをステータス・メソッド・パス別に集計する（upstream_response_time の有無を問わない）。既存の4xx詳細と同じく静的ファイルや imageproxy も含む。どちらの詳細集計もクエリ文字列は除去し、欠損値は (unknown) とする。30日分は既存の夜間集計が期間ヘッダー付きで公開する。ヘッダーだけのファイルは該当リクエストなしを示す。
 

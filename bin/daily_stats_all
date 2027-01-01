@@ -16,11 +16,6 @@ publish_report() {
   local legacy_file="$work_dir/$report-all.txt"
   local dated_file="$work_dir/$report-30-days.txt"
 
-  if [[ "$report" == *-by-scope ]]; then
-    mv -f "$legacy_file" "$LOG_AGGREGATION_DIR/$report-30-days.txt"
-    return
-  fi
-
   { printf '%s\n' "$date_range" && cat "$legacy_file"; } > "$dated_file" \
     && chmod 644 "$legacy_file" "$dated_file" \
     && mv -f "$legacy_file" "$dated_file" "$LOG_AGGREGATION_DIR/"
@@ -55,7 +50,7 @@ aggregate_access_ranking || failed=1
 aggregate_log_reports referer_ranking referer-ranking || failed=1
 aggregate_log_reports client_error_ranking client-error-404-path-ranking client-error-other-path-ranking client-error-detail-ranking client-error-summary server-error-detail-ranking || failed=1
 aggregate_log_reports cache_hit_rate cache-hit-rate || failed=1
-aggregate_log_reports request_time nginx-request-time nginx-slow-requests nginx-request-time-by-scope nginx-slow-requests-by-scope || failed=1
+aggregate_log_reports request_time nginx-request-time nginx-slow-requests || failed=1
 aggregate_log_reports status_code nginx-status-codes || failed=1
 aggregate_log_reports chat_api_count chat-api-count || failed=1
 "$BIN/ip_to_ignore" --update || failed=1

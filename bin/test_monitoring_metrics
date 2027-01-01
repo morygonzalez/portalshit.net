@@ -46,7 +46,7 @@ diff -u "$tmp/expected-bots" "$tmp/bots"
 diff -u "$tmp/expected-traffic" "$tmp/traffic"
 echo 'Monitoring aggregation tests passed.'
 
-scoped="$BIN/lib/nginx_request_time_scoped.awk"
+public_request_time="$BIN/lib/nginx_request_time_public.awk"
 log_row() {
   printf 'time:%s\tstatus:%s\trequest_method:%s\trequest_uri:%s\tupstream_response_time:%s\n' "$@"
 }
@@ -66,42 +66,25 @@ log_row() {
     log_row 2026-12-21T01:00:00+09:00 200 GET "$path" 9.000
   done
   log_row 2026-12-21T01:00:00+09:00 200 GET / -
-} > "$tmp/scoped-input"
+  log_row 2026-12-21T01:00:00+09:00 200 GET '/slow?source=home' 0.500
+  log_row 2026-12-21T01:00:00+09:00 200 GET /retry '0.700, 0.100'
+} > "$tmp/public-input"
 
+{ head -n 6 "$tmp/public-input"; tail -n 2 "$tmp/public-input"; } > "$tmp/expected-public"
+printf '200\tGET\t/slow\t1\t500\t500\n' > "$tmp/expected-rank"
 for daily in 0 1; do
   if [ "$daily" = 1 ]; then
-    expected='2026-12-20 2026-12-21 2026-12-22'
     reference=daily
   else
-    expected='00:00 01:00 02:00'
     reference=hourly
   fi
-  gawk -v daily="$daily" -v expected="$expected" -v summary="$tmp/summary" \
-    -v ranking="$tmp/rank" -f "$scoped" "$tmp/scoped-input" > "$tmp/actual"
-  head -n 13 "$tmp/scoped-input" | gawk -f "$BIN/lib/nginx_request_time_$reference.awk" > "$tmp/legacy"
+  gawk -v daily="$daily" -v ranking="$tmp/rank" \
+    -f "$public_request_time" "$tmp/public-input" > "$tmp/actual"
+  gawk -f "$BIN/lib/nginx_request_time_$reference.awk" "$tmp/expected-public" > "$tmp/legacy"
   diff -u "$tmp/legacy" "$tmp/actual"
-  awk -F '\t' '
-    $2 == "ALL" {
-      count[$1]=$4; p95[$1]=$7; p99[$1]=$8; slow[$1]=$10; rate[$1]=$11; sum[$1]=$12
-      if ($3 != "partial") exit 1
-    }
-    $3 == "missing" && $4 == "NA" { missing++ }
-    $3 == "observed" && $4 == 0 && $7 == "NA" && $11 == "NA" { zero++ }
-    END {
-      if (count["public"] != 6 || p95["public"] != 100 || p99["public"] != 100 || slow["public"] != 0 ||
-          count["admin"] != 4 || p99["admin"] != 12000 || rate["admin"] != 50 ||
-          count["ai_generation"] != 3 || p95["ai_generation"] != 3000 || slow["ai_generation"] != 2 ||
-          count["all"] != 13 || slow["all"] != 4 || sum["all"] != 16100 || missing != 4 || zero != 4) exit 1
-    }
-  ' "$tmp/summary"
-  awk -F '\t' '$1=="ai_generation" && $2==500 && $3=="POST" && $4=="/admin/generated_tags" { found=1 } END { exit !found }' "$tmp/rank"
+  diff -u "$tmp/expected-rank" "$tmp/rank"
 done
 
-awk 'BEGIN {
-  for (i=1; i<=110; i++) printf "time:2026-12-20T00:00:00+09:00\tstatus:200\trequest_method:GET\trequest_uri:/path/%d\tupstream_response_time:0.500\n", i
-}' | gawk -v summary="$tmp/summary" -v ranking="$tmp/rank" -f "$scoped" > /dev/null
-awk -F '\t' '$1=="public" && $2=="ALL" && $4==110 && $10==110 && $11==100 { found=1 } END { exit !found }' "$tmp/summary"
-test "$(awk -F '\t' '$1=="public" {n++} END {print n}' "$tmp/rank")" -eq 110
 # Use the production date filter without initializing production directories.
 awk '/^(grep_log|filter_by_date)\(\)/ { copy=1 } copy { print } /^}/ { copy=0 }' "$BIN/lib/common.sh" > "$tmp/date-functions"
 source "$tmp/date-functions"
@@ -121,4 +104,4 @@ diff -u "$tmp/expected-date" "$tmp/date"
 gawk -f "$BIN/lib/nginx_status_codes.awk" "$tmp/range" > "$tmp/status"
 printf 'Date\t500\t503\tTotal\n2026-12-20\t0\t1\t1\n2026-11-21\t1\t0\t1\n' > "$tmp/expected-status"
 diff -u "$tmp/expected-status" "$tmp/status"
-echo 'Scoped request aggregation tests passed.'
+echo 'Public request aggregation tests passed.'

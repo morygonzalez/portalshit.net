@@ -34,14 +34,6 @@
     <h3><a href="/log-aggregation/referer-ranking-30-days.txt">Referer Ranking Last 30 Days</a></h3>
   </div>
 </div>
-<label>Upstream Response Time and Slow Requests
-  <select id="nginx-request-scope">
-    <option value="public">Public</option>
-    <option value="all">All</option>
-    <option value="admin">Admin</option>
-    <option value="ai_generation">AI Generation</option>
-  </select>
-</label>
 <div class="request-time">
   <div id="nginx-request-time-today">
     <h3><a href="/log-aggregation/nginx-request-time-today.txt">Nginx Upstream Response Time Today</a></h3>
@@ -257,6 +249,8 @@
     'client-error-other-path-ranking',
     'client-error-summary',
     'nginx-status-codes',
+    'nginx-request-time',
+    'nginx-slow-requests',
     'server-error-detail-ranking',
     'cache-hit-rate',
     'chat-api-count'
@@ -264,63 +258,6 @@
     ['today', 'yesterday', '30-days'].forEach(period => generateElement(`${report}-${period}`));
   });
   generateElement('query-term-ranking-all');
-
-  const requestScope = document.getElementById('nginx-request-scope');
-
-  const loadScopedReport = async (report, period) => {
-    const panel = document.getElementById(`${report}-${period}`);
-    const output = document.createElement('pre');
-    output.style.overflow = 'auto';
-    panel.append(output);
-
-    const fetchReport = async url => {
-      const response = await fetch(url);
-      return response.ok ? response.text() : '';
-    };
-
-    const scopedUrl = `/log-aggregation/${report}-by-scope-${period}.txt`;
-    const legacyUrl = panel.querySelector('a').href;
-    let content = '';
-    let legacy = '';
-    const render = () => {
-      const scope = requestScope.value;
-      const [metadata, header, ...rows] = content.trimEnd().split('\n');
-      const selected = rows.filter(row => row.startsWith(scope + '\t'));
-      if (!header) {
-        output.textContent = scope === 'all' && legacy ? legacy : 'Data unavailable';
-        return;
-      }
-      const lines = report === 'nginx-slow-requests' ? selected.slice(0, 19) : selected;
-      output.textContent = [metadata, header, ...lines].join('\n');
-      if (report === 'nginx-request-time' && scope === 'public') {
-        output.textContent += '\n\nTargets (ms)  Avg ≤ 200  P95 ≤ 250  P99 ≤ 500\nP99 anomaly > 1,000 ms';
-        const total = selected.find(row => row.startsWith('public\tALL\t'));
-        if (total) {
-          const [, , coverage, count, average, , p95, p99] = total.split('\t');
-          if (coverage === 'observed' && Number(count) > 0) {
-            const missed = [['Avg', average, 200], ['P95', p95, 250], ['P99', p99, 500]]
-              .filter(([, value, target]) => Number(value) > target)
-              .map(([metric]) => metric);
-            output.textContent += missed.length ? `\nAbove target  ${missed.join(', ')}` : '\nTargets met';
-            if (Number(p99) > 1000) output.textContent += '\nP99 anomaly';
-          }
-        }
-      }
-    };
-
-    requestScope.addEventListener('change', render);
-    try {
-      content = await fetchReport(scopedUrl);
-      if (!content) legacy = await fetchReport(legacyUrl);
-    } catch {
-      // Leave the panel in the unavailable state if the report cannot be read.
-    }
-    render();
-  };
-
-  ['nginx-request-time', 'nginx-slow-requests'].forEach(report => {
-    ['today', 'yesterday', '30-days'].forEach(period => loadScopedReport(report, period));
-  });
 
   // Generic TSV to HTML table builder
   const buildTsvTable = (text, options = {}) => {
