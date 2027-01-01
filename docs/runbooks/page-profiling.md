@@ -37,7 +37,7 @@ rbenv exec bundle exec ruby bin/analyze_page_profiles.rb \
 - `speed` の行で500ms未満と以上を比較する。キャッシュ別の行では一つのキャッシュの `hit`、`miss`、`hit+miss` を比較する。同じリクエストが複数行に入る。 `cache` のヒット率は参照件数に対する割合で、参照しなかったリクエストは分母に入らない。
 - `metrics` には実SQLの件数・時間、ActiveRecordクエリキャッシュのヒット数、各フェーズの観測数・合計・平均が出る。SCHEMAイベントは除外。フェーズを通らなかったリクエストはその平均に入らない。
 - `load_posts` は記事と関連の実ロードおよび `prepare_excerpts` を含む。 `prepare_excerpts` は本文メソッドの切替で、実際の加工は `list_excerpts` に現れる。KaminariのCOUNTは `pagination` に入り得る。 `layout` は描画ヘルパーが共通レイアウトをレンダリングする区間で、事前に描画済みの本文は `render_total` に含まれる。 `render_total`、レイアウト、カード、本文、メタデータ、SQL時間には重複がある。子フェーズやSQL時間を親に足さない。
-- `search_modal` と `popular_articles` のキャッシュ状態は生成済みファイル参照の結果。関連・類似記事のフラグメント状態は、ブロックが実行された場合をmissとする。フラグメントの手前で走る `referrers_lookup`、`similar_entries_lookup` はヒット時にも発生する。
+- `search_modal` と `popular_articles` のキャッシュ状態は生成済みファイル参照の結果。関連・類似記事のフラグメント状態は、ブロックが実行された場合をmissとする。被リンクフラグメントは空結果も1時間キャッシュし、`referrers_lookup` はミス時にだけ記録する。`similar_entries_lookup` は類似記事のフラグメントを参照する前に実行する。
 - `ogp_local_cards` は自サイトのカード解決。 `ogp_remote_cards` はリクエスト内キャッシュ確認、ワーカーの完了待ち、差し替えを含む経過時間。 `ogp_disk` はファイル参照、`ogp_request` はリクエスト内キャッシュの参照件数。 `ogp_network_attempts` は同期パスがURLの名前解決・公開先確認に進んだ件数で、HTTP通信の実行数や成功数とは異なる。期限切れカードのバックグラウンド更新はリクエストに計上しない。
 - 実行計画は、ローカルMySQLに復元したデータで実際のSELECTに `EXPLAIN` を付けて確認する。カテゴリー一覧とCOUNT、タグ結合とCOUNT、被リンク、隣接記事、コメント件数と返信を対象に、キー、推定行数、`Using filesort` を比較する。本番での負荷試験や大規模DB操作は行わない。
 

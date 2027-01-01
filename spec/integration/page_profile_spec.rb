@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'spec_helper'
+require 'tmpdir'
 
 describe 'Page profiling' do
   let(:records) { [] }
@@ -42,6 +43,29 @@ describe 'Page profiling' do
     expect(records.last).to include(page_type: :entry, path: article.link, status: 200, format: 'markdown')
     expect(records.last[:phases_ms]).to include(:render_total, :permalink_fix, :permalink_lookup, :article_body)
     expect(records.last[:phases_ms]).not_to have_key(:layout)
+  end
+
+  [true, false].each do |has_referrers|
+    it "caches the referrer lookup when the result is #{has_referrers ? 'populated' : 'empty'}" do
+      if has_referrers
+        create(:post, category: category, title: 'Linking article', body: %(<a href="#{article.link}">link</a>))
+      end
+
+      Dir.mktmpdir do |cache_dir|
+        allow(Lokka::App).to receive(:cache_fragments_output_dir).and_return(cache_dir)
+
+        %w[miss hit].each do |cache_state|
+          get article.link
+
+          expect(last_response).to be_ok
+          section = Nokogiri::HTML(last_response.body).at_css('section.referrers')
+          expect(!section.nil?).to eq(has_referrers)
+          expect(section.text).to include('Linking article') if has_referrers
+          expect(records.last[:cache][:referrers]).to eq(cache_state)
+          expect(records.last[:phases_ms].key?(:referrers_lookup)).to eq(cache_state == 'miss')
+        end
+      end
+    end
   end
 
   it 'attributes worker cache observations to the request without recording external URLs' do
