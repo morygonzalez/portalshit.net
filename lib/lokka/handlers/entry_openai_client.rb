@@ -11,8 +11,8 @@ module EntryOpenAIClient
     end
   end
 
-  def self.build
-    OpenAI::Client.new(access_token: ENV['OPENAI_API_KEY']) do |connection|
+  def self.build(access_token: ENV['OPENAI_API_KEY'])
+    OpenAI::Client.new(access_token: access_token) do |connection|
       connection.builder.swap(Faraday::Response::Json, JsonResponse)
     end
   end

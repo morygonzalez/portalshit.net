@@ -71,8 +71,8 @@ namespace :similar_entries do
 
   def openai_client
     @openai_client ||= begin
-      require 'openai'
-      OpenAI::Client.new(access_token: ENV.fetch('OPENAI_API_KEY'))
+      require_relative '../lokka/handlers/entry_openai_client'
+      EntryOpenAIClient.build(access_token: ENV.fetch('OPENAI_API_KEY'))
     end
   end
 
