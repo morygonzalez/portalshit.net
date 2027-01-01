@@ -16,33 +16,61 @@ process_request_time() (
   local work_dir
   work_dir=$(mktemp -d "${LOG_AGGREGATION_DIR}/.request-time.XXXXXX") || return
   trap 'rm -rf "$work_dir"' EXIT
-  : > "${work_dir}/slow" || return
-  local awk_script
-  if [ "$period" = "all" ]; then
-    awk_script="${APP_DIR}/bin/lib/nginx_request_time_daily.awk"
+  local daily=0 start end expected="" bucket hour last_hour updated
+  if [ "$period" = all ]; then
+    daily=1
+    start=${REPORT_30_DAY_START_DATE:-}
+    end=${REPORT_30_DAY_END_DATE:-}
+    bucket=$start
+    while [[ -n "$bucket" && ( "$bucket" < "$end" || "$bucket" = "$end" ) ]]; do
+      expected+=" $bucket"
+      bucket=$(date -d "$bucket +1 day" +%F) || return
+    done
   else
-    awk_script="${APP_DIR}/bin/lib/nginx_request_time_hourly.awk"
+    start=$(date -d "$period" +%F) || return
+    end=$start
+    last_hour=23
+    if [ "$period" = today ]; then
+      last_hour=$(date +%-H) || return
+    fi
+    for ((hour=0; hour<=last_hour; hour++)); do
+      printf -v bucket '%02d:00' "$hour"
+      expected+=" $bucket"
+    done
   fi
+  local filter_period=$period
+  if [ "$daily" = 0 ]; then filter_period=$start; fi
+  updated=$(date -u +%FT%TZ) || return
+  : > "${work_dir}/slow" || return
 
   echo "Processing Request Time ($period)"
   read_access_logs \
-    | filter_by_date "${period}" \
-    | grep_log -v 'upstream_response_time:-' \
-    | grep_log -vP 'request_uri:\S+\.(css|js|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map)(\?|	)' \
-    | grep_log -v 'request_uri:/imageproxy/' \
-    | grep_log -v 'request_uri:/api/chat/' \
-    | /usr/bin/gawk -v slow_file="${work_dir}/slow" \
-        -f "${APP_DIR}/bin/lib/nginx_slow_requests.awk" -f "${awk_script}" \
+    | filter_by_date "$filter_period" \
+    | LC_ALL=C /usr/bin/gawk -v daily="$daily" -v expected="$expected" \
+        -v ranking="${work_dir}/slow" -v summary="${work_dir}/summary" \
+        -f "${APP_DIR}/bin/lib/nginx_request_time_scoped.awk" \
     | tee "${work_dir}/request-time" || return
 
+  local metadata report_period=$period
+  if [ "$daily" = 1 ] && [ -n "$start" ]; then report_period=30-days; fi
+  printf -v metadata 'Period\t%s\t%s\t%s\t%s' "$report_period" "${start:-NA}" "${end:-NA}" "$updated"
+  {
+    printf '%s\n' "$metadata"
+    printf 'Scope\tStatus\tMethod\tPath\tCount\tAvg(ms)\tMax(ms)\n'
+    LC_ALL=C sort -t $'\t' -k1,1 -k5,5nr -k7,7nr -k2,2 -k3,3 -k4,4 "${work_dir}/slow" \
+      | awk -F '\t' '++count[$1] <= 100'
+  } > "${work_dir}/scoped-ranking" || return
   {
     printf 'Status\tMethod\tPath\tCount\tAvg(ms)\tMax(ms)\n'
-    LC_ALL=C sort -t $'\t' -k4,4nr -k6,6nr -k1,1 -k2,2 -k3,3 "${work_dir}/slow" | awk 'NR<=100'
+    awk -F '\t' 'NR > 2 && $1 == "all" { print substr($0, 5) }' "${work_dir}/scoped-ranking"
   } > "${work_dir}/slow-ranking" || return
+  { printf '%s\n' "$metadata" && cat "${work_dir}/summary"; } > "${work_dir}/scoped-summary" || return
 
-  chmod 644 "${work_dir}/request-time" "${work_dir}/slow-ranking" || return
-  mv -f "${work_dir}/request-time" "${output}" || return
-  mv -f "${work_dir}/slow-ranking" "${slow_output}" || return
+  chmod 644 "${work_dir}/"{request-time,slow-ranking,scoped-summary,scoped-ranking} || return
+  mv -f "${work_dir}/request-time" "$output" || return
+  mv -f "${work_dir}/slow-ranking" "$slow_output" || return
+  mv -f "${work_dir}/scoped-summary" "${LOG_AGGREGATION_DIR}/nginx-request-time-by-scope-${period}.txt" || return
+  mv -f "${work_dir}/scoped-ranking" "${LOG_AGGREGATION_DIR}/nginx-slow-requests-by-scope-${period}.txt" || return
 
   echo "Request time saved to: ${output}"
   echo "Slow requests saved to: ${slow_output}"
