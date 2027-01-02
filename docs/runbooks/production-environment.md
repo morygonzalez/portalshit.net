@@ -14,6 +14,10 @@
 
 公開前に [Webmention 用の Nginx 設定例](../../config/nginx-webmention.conf.example)を参考に、リクエスト頻度と本文サイズの上限を設定する。転送先を既存の Puma 設定に合わせ、`nginx -t` の成功後にリロードする。設定例の全体上限は毎分1件。初回と最大3回の再試行を含め、5分あたり20件の検証枠に収める。送信元サイトは公開 IPv4 アドレスを持つ必要がある。
 
+### Webmention の送信
+
+公開記事の保存時に外部リンクへの送信をキューへ積む。送信済みのリンクを削除した際も再通知する。cron は5分ごとに最大10件を処理し、受信先が対応していれば通知する。既存の送信失敗は Webmentions の「送信履歴」から再送できる。手動実行にはリリースディレクトリで `rbenv exec bundle exec rake mentions:deliver` を使う。
+
 ## 4xx 詳細集計
 
 `bin/client_error_ranking` は従来の 404 / Other 4xx の URI ランキングに加え、`public/log-aggregation/client-error-detail-ranking-{today,yesterday,30-days}.txt` を生成する（30 日分は `bin/daily_stats_all` が公開する）。

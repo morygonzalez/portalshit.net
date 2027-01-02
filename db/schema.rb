@@ -10,13 +10,12 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2027_01_02_000001) do
-
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_000002) do
   create_table "activities", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "title", null: false
     t.string "activity_type"
-    t.datetime "started_at"
+    t.datetime "started_at", precision: nil
     t.integer "duration_seconds"
     t.decimal "total_distance_meters", precision: 10, scale: 2
     t.decimal "total_ascent_meters", precision: 8, scale: 2
@@ -28,8 +27,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.string "original_filename"
     t.string "file_url"
     t.string "file_format"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "device_manufacturer"
     t.integer "device_product_id"
     t.string "device_display_name"
@@ -59,8 +58,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.string "title", collation: "utf8mb4_general_ci"
     t.text "description", collation: "utf8mb4_general_ci"
     t.text "type"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "parent_id"
     t.index ["slug"], name: "unique_categories_slug", unique: true
     t.index ["title"], name: "unique_categories_title", unique: true
@@ -72,8 +71,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.string "name", limit: 50
     t.string "homepage"
     t.text "body"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "email", limit: 40, collation: "utf8mb3_general_ci"
     t.boolean "private", default: false, null: false
     t.integer "parent_id"
@@ -89,8 +88,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.string "title"
     t.text "body", size: :medium
     t.string "type", limit: 50, default: "", null: false, collation: "utf8mb3_general_ci"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.text "frozen_tag_list", collation: "utf8mb3_general_ci"
     t.string "markup", collation: "utf8mb3_general_ci"
     t.text "summary"
@@ -106,7 +105,7 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.json "embedding", null: false
     t.string "model", default: "text-embedding-3-small", null: false
     t.integer "token_count"
-    t.datetime "entry_updated_at", null: false
+    t.datetime "entry_updated_at", precision: nil, null: false
     t.index ["entry_id"], name: "index_entry_embeddings_on_entry_id", unique: true
   end
 
@@ -114,16 +113,25 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.integer "entry_id", null: false
     t.text "summary", null: false
     t.string "content_hash", limit: 64, null: false
-    t.datetime "created_at", precision: 6, null: false
-    t.datetime "updated_at", precision: 6, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["content_hash"], name: "index_entry_summaries_on_content_hash"
     t.index ["entry_id"], name: "index_entry_summaries_on_entry_id", unique: true
   end
 
+  create_table "entry_term_frequencies", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
+    t.integer "entry_id", null: false
+    t.string "term", null: false
+    t.integer "term_count", default: 0, null: false
+    t.datetime "entry_updated_at", precision: nil, null: false
+    t.index ["entry_id", "term"], name: "index_entry_term_frequencies_on_entry_id_and_term", unique: true
+    t.index ["entry_id"], name: "index_entry_term_frequencies_on_entry_id"
+  end
+
   create_table "field_names", id: :integer, charset: "utf8mb3", force: :cascade do |t|
     t.string "name"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.index ["name"], name: "index_field_names_name"
   end
 
@@ -131,8 +139,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.integer "field_name_id"
     t.integer "entry_id"
     t.text "value"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
   end
 
   create_table "mentions", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
@@ -159,8 +167,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
 
   create_table "options", primary_key: "name", id: :string, charset: "utf8mb3", force: :cascade do |t|
     t.text "value"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.index ["name"], name: "index_name"
   end
 
@@ -178,8 +186,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.string "theme", limit: 64
     t.string "meta_description", collation: "utf8mb4_general_ci"
     t.string "meta_keywords", collation: "utf8mb4_general_ci"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.string "mobile_theme", limit: 64
     t.string "default_sort"
     t.string "default_order"
@@ -190,8 +198,8 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
   create_table "snippets", id: :integer, charset: "utf8mb3", force: :cascade do |t|
     t.string "name", collation: "utf8mb4_general_ci"
     t.text "body", collation: "utf8mb4_general_ci"
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
   end
 
   create_table "taggings", id: :integer, charset: "utf8mb3", force: :cascade do |t|
@@ -212,16 +220,37 @@ ActiveRecord::Schema.define(version: 2027_01_02_000001) do
     t.string "email", limit: 40
     t.string "hashed_password", limit: 50
     t.string "salt", limit: 50
-    t.datetime "created_at"
-    t.datetime "updated_at"
+    t.datetime "created_at", precision: nil
+    t.datetime "updated_at", precision: nil
     t.integer "permission_level", default: 1
     t.string "password_digest", limit: 60
     t.index ["email"], name: "unique_users_email", unique: true
     t.index ["name"], name: "unique_users_name", unique: true
   end
 
+  create_table "webmention_deliveries", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
+    t.integer "source_entry_id"
+    t.text "source_url", null: false
+    t.text "target_url", null: false
+    t.string "url_pair_hash", limit: 64, null: false
+    t.text "endpoint_url"
+    t.boolean "linked", null: false
+    t.string "status", null: false
+    t.string "revision", limit: 32, null: false
+    t.integer "attempts", default: 0, null: false
+    t.string "last_error"
+    t.datetime "next_attempt_at", precision: nil
+    t.datetime "sent_at", precision: nil
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["next_attempt_at"], name: "index_webmention_deliveries_on_next_attempt_at"
+    t.index ["source_entry_id"], name: "index_webmention_deliveries_on_source_entry_id"
+    t.index ["url_pair_hash"], name: "index_webmention_deliveries_on_url_pair_hash", unique: true
+  end
+
   add_foreign_key "activities", "users"
   add_foreign_key "activity_data_points", "activities"
   add_foreign_key "mentions", "entries", column: "source_entry_id", on_delete: :cascade
   add_foreign_key "mentions", "entries", column: "target_entry_id", on_delete: :cascade
+  add_foreign_key "webmention_deliveries", "entries", column: "source_entry_id", on_delete: :nullify
 end

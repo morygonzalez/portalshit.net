@@ -1,0 +1,29 @@
+%h2= t('webmentions.deliveries')
+%ul.conditions
+  %li= link_to t('webmentions.received'), url('/admin/webmentions')
+#table_wrapper
+  %table.comments
+    %tr
+      %th= t('webmentions.source')
+      %th= t('webmentions.target')
+      %th= t('webmentions.delivery_result')
+      %th
+    - @deliveries.each do |delivery|
+      %tr
+        %td&= delivery.source_url
+        %td&= delivery.target_url
+        %td
+          - status = { 'pending' => 'queued', 'failed' => 'delivery_failed' }.fetch(delivery.status, delivery.status)
+          %div= t("webmentions.#{status}")
+          - unless delivery.linked?
+            %div= t('webmentions.removal')
+          - if delivery.last_error.present?
+            %div&= delivery.last_error
+          - if delivery.sent_at
+            %div= l(delivery.sent_at, format: :long)
+        %td
+          - if delivery.status == 'failed'
+            = form_tag url("/admin/webmention_deliveries/#{delivery.id}/retry"), method: :post do
+              = hidden_field_tag :csrf_token, value: @webmention_csrf_token
+              %button= t('webmentions.retry')
+= paginate @deliveries

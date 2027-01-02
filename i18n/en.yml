@@ -4,6 +4,17 @@ en:
     target: Target
     verification: Verification
     moderation: Moderation
+    deliveries: Delivery history
+    received: Received Webmentions
+    delivery_result: Delivery result
+    queued: Queued
+    sending: Sending
+    sent: Sent
+    unsupported: Webmention unavailable
+    cancelled: Cancelled
+    delivery_failed: Delivery failed
+    retry: Retry
+    removal: Link removed
     states:
       pending: Pending
       verified: Verified

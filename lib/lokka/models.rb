@@ -20,6 +20,7 @@
   entry_embedding
   entry_summary
   mention
+  webmention_delivery
 ].each do |model|
   require "lokka/models/#{model}"
 end

@@ -17,6 +17,10 @@ BIN=/var/www/deploys/portalshit/current/bin
 # Webmention verification
 4,9,14,19,24,29,34,39,44,49,54,59 * * * * $BIN/verify_webmentions >> /var/www/app/portalshit/log/webmentions.log 2>&1
 
+# Webmention delivery
+3,8,13,18,23,28,33,38,43,48,53,58 * * * * $BIN/deliver_webmentions >> /var/www/app/portalshit/log/webmention_deliveries.log 2>&1
+
+
 # Hatena bookmark ranking (hourly)
 13 * * * * $BIN/refresh_hatena_bookmarks >> /var/www/app/portalshit/log/hatena_bookmarks.log 2>&1
 

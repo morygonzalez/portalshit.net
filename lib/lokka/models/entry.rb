@@ -38,6 +38,8 @@ class Entry < ActiveRecord::Base
   after_destroy :mark_atom_feed_removed
   after_commit :purge_atom_cache_and_notify
   after_save :sync_internal_mentions, if: :internal_mentions_changed?
+  after_save :queue_webmention_deliveries, if: :webmention_delivery_changed?
+  before_destroy :remove_webmention_deliveries
   after_rollback { @atom_feed_changed = false }
 
   default_scope { order('entries.created_at DESC') }
@@ -225,6 +227,18 @@ class Entry < ActiveRecord::Base
 
   def internal_mentions_changed?
     (saved_changes.keys & %w[body markup draft slug created_at category_id]).any?
+  end
+
+  def webmention_delivery_changed?
+    is_a?(Post) && (internal_mentions_changed? || saved_change_to_title?)
+  end
+
+  def queue_webmention_deliveries
+    Lokka::Webmention::Outbox.sync(self)
+  end
+
+  def remove_webmention_deliveries
+    Lokka::Webmention::Outbox.sync(self, removing: true) if is_a?(Post)
   end
 
   def sync_internal_mentions

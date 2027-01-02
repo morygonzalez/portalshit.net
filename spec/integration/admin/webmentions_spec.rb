@@ -48,6 +48,20 @@ describe 'Webmention moderation' do
     expect(mention.reload.verification_status).to eq('deleted')
   end
 
+  it 'lists failed outgoing notifications and supports an authenticated retry' do
+    article.update!(body: '<a href="https://example.com/post">Link</a>')
+    delivery = WebmentionDelivery.find_by!(source_entry_id: article.id)
+    delivery.update!(status: 'failed', last_error: 'Delivery returned HTTP 503', next_attempt_at: nil)
+    get '/admin/webmention_deliveries'
+    expect(last_response).to be_ok
+    expect(last_response.body).to include('Delivery returned HTTP 503')
+    token = Nokogiri::HTML(last_response.body).at_css('input[name="csrf_token"]')['value']
+
+    post "/admin/webmention_deliveries/#{delivery.id}/retry", { csrf_token: token }
+    expect(last_response.status).to eq(303)
+    expect(delivery.reload).to have_attributes(status: 'pending', attempts: 0, last_error: nil)
+  end
+
   it 'rejects a notification to a draft' do
     article.update!(draft: true)
     post '/webmention', { source: source, target: target }

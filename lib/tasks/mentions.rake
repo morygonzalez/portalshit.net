@@ -28,3 +28,10 @@ namespace :mentions do
     Lokka::Webmention.verify_due
   end
 end
+
+namespace :mentions do
+  desc 'Send queued Webmentions'
+  task :deliver do
+    Lokka::Webmention::Outbox.deliver_due
+  end
+end

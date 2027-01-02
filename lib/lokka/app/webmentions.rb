@@ -5,6 +5,16 @@ require 'lokka/webmention'
 module Lokka
   class App
     helpers do
+      def webmention_csrf_token
+        session[:webmention_csrf_token] ||= SecureRandom.hex(32)
+      end
+
+      def verify_webmention_csrf!
+        token = session[:webmention_csrf_token]
+        submitted = params['csrf_token']
+        halt 403 unless token && submitted.is_a?(String) && Rack::Utils.secure_compare(token, submitted)
+      end
+
       def public_webmention_links(entry)
         Mention.public_webmentions.where(target_entry_id: entry.id).order(verified_at: :desc, id: :desc).filter_map do |mention|
           [mention, Webmention.parse_url(mention.source_url)]
@@ -25,16 +35,31 @@ module Lokka
 
     namespace '/admin' do
       get '/webmentions' do
-        @webmention_csrf_token = session[:webmention_csrf_token] ||= SecureRandom.hex(32)
+        @webmention_csrf_token = webmention_csrf_token
         @mentions = Mention.webmentions.includes(:target_entry).order(id: :desc).
                      page(params[:page]).per(settings.admin_per_page)
         haml :'admin/webmentions', layout: :'admin/layout'
       end
 
+      get '/webmention_deliveries' do
+        @webmention_csrf_token = webmention_csrf_token
+        @deliveries = WebmentionDelivery.order(id: :desc).page(params[:page]).per(settings.admin_per_page)
+        haml :'admin/webmention_deliveries', layout: :'admin/layout'
+      end
+
+      post '/webmention_deliveries/:id/retry' do |id|
+        verify_webmention_csrf!
+        delivery = WebmentionDelivery.find_by(id: id) || halt(404)
+        delivery.with_lock do
+          halt 409 unless delivery.status == 'failed'
+
+          delivery.enqueue!(linked: delivery.linked?)
+        end
+        redirect to('/admin/webmention_deliveries'), 303
+      end
+
       post '/webmentions/:id' do |id|
-        token = session[:webmention_csrf_token]
-        submitted = params['csrf_token']
-        halt 403 unless token && submitted.is_a?(String) && Rack::Utils.secure_compare(token, submitted)
+        verify_webmention_csrf!
 
         mention = Mention.webmentions.find_by(id: id) || halt(404)
         decision = params['decision']

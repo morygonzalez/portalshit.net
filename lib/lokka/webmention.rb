@@ -8,7 +8,7 @@ module Lokka
   module Webmention
     class InvalidURL < StandardError; end
 
-    def self.parse_url(value)
+    def self.parse_url(value, keep_fragment: false)
       raise InvalidURL unless value.is_a?(String) && value.bytesize <= 2048
 
       uri = URI.parse(value)
@@ -17,7 +17,7 @@ module Lokka
       uri.scheme = uri.scheme.downcase
       uri.host = uri.host.downcase
       uri.path = '/' if uri.path.empty?
-      uri.fragment = nil
+      uri.fragment = nil unless keep_fragment
       uri
     rescue URI::Error
       raise InvalidURL
@@ -118,3 +118,4 @@ module Lokka
 end
 
 require_relative 'webmention/fetcher'
+require_relative 'webmention/outbox'

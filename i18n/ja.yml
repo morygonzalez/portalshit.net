@@ -4,6 +4,17 @@ ja:
     target: 参照先
     verification: 検証
     moderation: 承認
+    deliveries: 送信履歴
+    received: 受信一覧
+    delivery_result: 送信結果
+    queued: 送信待ち
+    sending: 送信中
+    sent: 送信済み
+    unsupported: Webmention 非対応
+    cancelled: 取消済み
+    delivery_failed: 送信失敗
+    retry: 再送
+    removal: 参照を削除
     states:
       pending: 待機中
       verified: 検証済み
