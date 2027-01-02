@@ -1,0 +1,26 @@
+%h2 Webmentions
+#table_wrapper
+  %table.comments
+    %tr
+      %th= t('webmentions.source')
+      %th= t('webmentions.target')
+      %th= t('webmentions.verification')
+      %th= t('webmentions.moderation')
+      %th
+    - @mentions.each do |mention|
+      %tr
+        %td
+          - if mention.title.present?
+            %div&= mention.title
+          %div&= mention.source_url
+        %td= link_to Rack::Utils.escape_html(mention.target_entry.title), mention.target_entry.edit_link
+        %td= t("webmentions.states.#{mention.verification_status}")
+        %td= t("webmentions.states.#{mention.moderation_status}")
+        %td
+          = form_tag url("/admin/webmentions/#{mention.id}"), method: :post do
+            = hidden_field_tag :csrf_token, value: @webmention_csrf_token
+            - if mention.verification_status == 'verified'
+              %button{ name: 'decision', value: 'approved' }= t('webmentions.states.approved')
+            %button{ name: 'decision', value: 'rejected' }= t('webmentions.states.rejected')
+            %button{ name: 'decision', value: 'spam' }= t('webmentions.states.spam')
+= paginate @mentions

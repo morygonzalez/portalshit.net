@@ -4,5 +4,6 @@ class Mention < ActiveRecord::Base
   belongs_to :target_entry, class_name: 'Entry'
   belongs_to :source_entry, class_name: 'Entry', optional: true
 
+  scope :webmentions, -> { where(kind: 'webmention') }
   scope :internal, -> { where(kind: 'internal') }
 end

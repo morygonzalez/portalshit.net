@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+require_relative 'spec_helper'
+
+describe 'Webmention moderation' do
+  include_context 'admin login'
+
+  let(:article) { create(:post) }
+  let(:source) { 'https://example.com/post' }
+  let(:target) { "https://portalshit.net#{article.link}" }
+
+  it 'queues a notification, verifies its link, and permits an authenticated approval' do
+    2.times do
+      post '/webmention', { source: source, target: target }
+      expect(last_response.status).to eq(202)
+    end
+    expect(Mention.webmentions.count).to eq(1)
+    mention = Mention.webmentions.first
+    expect(mention.verification_status).to eq('pending')
+
+    fetcher = instance_double(Lokka::Webmention::Fetcher)
+    allow(Lokka::Webmention::Fetcher).to receive(:new).and_return(fetcher)
+    allow(fetcher).to receive(:get).with(source).
+      and_return([200, %(<title>&lt;script&gt;</title><a href="#{target}">reference</a>), URI(source)])
+    Lokka::Webmention.verify_due
+    expect(mention.reload).to have_attributes(verification_status: 'verified', moderation_status: 'pending')
+
+    get '/admin/webmentions'
+    expect(last_response).to be_ok
+    expect(last_response.body).to include('&lt;script&gt;')
+    token = Nokogiri::HTML(last_response.body).at_css('input[name="csrf_token"]')['value']
+
+    post "/admin/webmentions/#{mention.id}", { decision: 'approved' }
+    expect(last_response.status).to eq(403)
+    post "/admin/webmentions/#{mention.id}", { decision: 'approved', csrf_token: token }
+    expect(last_response.status).to eq(303)
+    expect(mention.reload.moderation_status).to eq('approved')
+
+    post '/webmention', { source: source, target: target.sub('https://portalshit.net', 'http://www.portalshit.net') }
+    allow(fetcher).to receive(:get).with(source).
+      and_return([200, %(<base href="https://portalshit.net/"><a href="#{article.link.delete_prefix('/')}">reference</a>), URI(source)])
+    Lokka::Webmention.verify_due
+    expect(mention.reload.verification_status).to eq('verified')
+
+    post '/webmention', { source: source, target: target }
+    allow(fetcher).to receive(:get).with(source).and_return([410, nil, URI(source)])
+    Lokka::Webmention.verify_due
+    expect(mention.reload.verification_status).to eq('deleted')
+  end
+
+  it 'rejects a notification to a draft' do
+    article.update!(draft: true)
+    post '/webmention', { source: source, target: target }
+    expect(last_response.status).to eq(400)
+    expect(Mention.webmentions).to be_empty
+  end
+end

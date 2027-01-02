@@ -8,6 +8,12 @@
 
 検索インデックスや類似記事の更新などは Docker で実行する。`bin/batch_container` はデプロイ済みリリースのコードと `.batch-image` に記録されたイメージを組み合わせる。記録がない場合は、サーバー上の `morygonzalez/portalshit:ruby-4.1.0` を使う。DB 設定、環境変数ファイル、検索インデックスはサーバーの共有ディレクトリからマウントする。
 
+### Webmention の受信と検証
+
+公開記事の `rel="webmention"` が示す `POST /webmention` は通知を DB に保存する。cron は5分ごとに最大20件を検証し、取得できなかった通知は間隔を空けて再試行する。手動実行にはリリースディレクトリで `rbenv exec bundle exec rake mentions:verify` を使う。検証済みの通知は管理画面のコメントメニュー内にある Webmentions で承認できる。
+
+公開前に [Webmention 用の Nginx 設定例](../../config/nginx-webmention.conf.example)を参考に、リクエスト頻度と本文サイズの上限を設定する。転送先を既存の Puma 設定に合わせ、`nginx -t` の成功後にリロードする。設定例の全体上限は毎分1件。初回と最大3回の再試行を含め、5分あたり20件の検証枠に収める。送信元サイトは公開 IPv4 アドレスを持つ必要がある。
+
 ## 4xx 詳細集計
 
 `bin/client_error_ranking` は従来の 404 / Other 4xx の URI ランキングに加え、`public/log-aggregation/client-error-detail-ranking-{today,yesterday,30-days}.txt` を生成する（30 日分は `bin/daily_stats_all` が公開する）。

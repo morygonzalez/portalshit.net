@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2027_01_02_000000) do
+ActiveRecord::Schema.define(version: 2027_01_02_000001) do
 
   create_table "activities", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "user_id", null: false
@@ -135,7 +135,7 @@ ActiveRecord::Schema.define(version: 2027_01_02_000000) do
     t.datetime "updated_at"
   end
 
-  create_table "mentions", force: :cascade do |t|
+  create_table "mentions", charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci", force: :cascade do |t|
     t.integer "target_entry_id", null: false
     t.integer "source_entry_id"
     t.string "kind", null: false
@@ -145,6 +145,13 @@ ActiveRecord::Schema.define(version: 2027_01_02_000000) do
     t.string "moderation_status", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "target_url"
+    t.string "title"
+    t.datetime "verified_at", precision: nil
+    t.string "verification_token", limit: 32
+    t.datetime "verify_after", precision: nil
+    t.integer "verification_attempts", default: 0, null: false
+    t.index ["kind", "verify_after"], name: "index_mentions_on_kind_and_verify_after"
     t.index ["source_entry_id"], name: "index_mentions_on_source_entry_id"
     t.index ["target_entry_id", "source_entry_id"], name: "index_mentions_on_target_entry_id_and_source_entry_id", unique: true
     t.index ["target_entry_id", "source_url_hash"], name: "index_mentions_on_target_entry_id_and_source_url_hash", unique: true

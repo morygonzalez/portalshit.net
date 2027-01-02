@@ -1,4 +1,17 @@
 en:
+  webmentions:
+    source: Source
+    target: Target
+    verification: Verification
+    moderation: Moderation
+    states:
+      pending: Pending
+      verified: Verified
+      failed: Verification failed
+      deleted: Link removed
+      approved: Approved
+      rejected: Rejected
+      spam: Spam
   all: All
   option: Option
   demo: Demo

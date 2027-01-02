@@ -21,3 +21,10 @@ namespace :mentions do
     end
   end
 end
+
+namespace :mentions do
+  desc 'Verify queued Webmentions'
+  task :verify do
+    Lokka::Webmention.verify_due
+  end
+end

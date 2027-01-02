@@ -1,4 +1,17 @@
 ja:
+  webmentions:
+    source: 参照元
+    target: 参照先
+    verification: 検証
+    moderation: 承認
+    states:
+      pending: 待機中
+      verified: 検証済み
+      failed: 検証失敗
+      deleted: リンク削除済み
+      approved: 承認
+      rejected: 却下
+      spam: スパム
   activerecord:
     attributes:
       comment:

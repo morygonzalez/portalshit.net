@@ -80,6 +80,7 @@ module Lokka
     ].each do |f|
       require "lokka/app/admin/#{f}"
     end
+    require 'lokka/app/webmentions.rb'
     require 'lokka/app/entries.rb'
     %w[file_upload_handler entry_preview_handler entry_summarizer entry_tag_generator].each do |f|
       require "lokka/handlers/#{f}"

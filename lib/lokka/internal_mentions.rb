@@ -27,6 +27,10 @@ module Lokka
       end
     end
 
+    def target_for(path)
+      Entry.find_by(id: target_id(path, ManualRedirects.load))
+    end
+
     private
 
     def targets(entry)

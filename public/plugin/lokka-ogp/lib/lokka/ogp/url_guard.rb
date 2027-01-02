@@ -62,6 +62,13 @@ module Lokka
         def ensure_safe!(url)
           uri = url.is_a?(URI::Generic) ? url : URI.parse(url.to_s)
 
+          public_addresses!(uri)
+          uri
+        rescue URI::Error => e
+          raise UnsafeUrl, e.message
+        end
+
+        def public_addresses!(uri)
           raise UnsafeUrl, "unsupported scheme: #{uri.scheme.inspect}" unless ALLOWED_SCHEMES.include?(uri.scheme)
           raise UnsafeUrl, "unsupported port: #{uri.port}" unless ALLOWED_PORTS.include?(uri.port)
 
@@ -75,9 +82,7 @@ module Lokka
           blocked = addresses.find {|address| blocked?(address) }
           raise UnsafeUrl, "blocked address: #{blocked} (#{host})" if blocked
 
-          uri
-        rescue URI::Error => e
-          raise UnsafeUrl, e.message
+          addresses
         end
 
         private
