@@ -4,6 +4,16 @@ require 'lokka/webmention'
 
 module Lokka
   class App
+    helpers do
+      def public_webmention_links(entry)
+        Mention.public_webmentions.where(target_entry_id: entry.id).order(verified_at: :desc, id: :desc).filter_map do |mention|
+          [mention, Webmention.parse_url(mention.source_url)]
+        rescue Webmention::InvalidURL
+          nil
+        end
+      end
+    end
+
     post '/webmention' do
       halt 415 unless request.media_type == 'application/x-www-form-urlencoded'
       Webmention.receive(params['source'], params['target'])

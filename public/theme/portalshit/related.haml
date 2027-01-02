@@ -6,6 +6,20 @@
       .items
         - entries.each do |referrer|
           = partial :_entry_list_item, locals: { post: referrer, type: 'referrer' }
+- if @entry.is_a?(Post) && @entry.published?
+  - links = page_profile_measure(:webmentions_lookup) { public_webmention_links(@entry) }
+  - if links.any?
+    %section.entries-list.webmentions
+      %h3= t('theme.related.webmentions')
+      .items
+        - links.each do |mention, source|
+          .item
+            .title
+              %h4.link
+                %a{ href: source.to_s, rel: 'ugc nofollow' }&= mention.title.presence || source.host
+            - if mention.title.present?
+              .description
+                %small&= source.host
 - if @entry.is_a?(Post) && page_profile_measure(:similar_entries_lookup) { @entry.similar_entries.present? }
   %section.entries-list.similar
     %h3= t('theme.related.similar')

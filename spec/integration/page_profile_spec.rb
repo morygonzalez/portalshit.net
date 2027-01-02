@@ -69,6 +69,34 @@ describe 'Page profiling' do
     expect(backlinks.call).to be_nil
   end
 
+  it 'shows only approved and verified external references on their article' do
+    attributes = { target_entry: article, kind: 'webmention', verification_status: 'verified',
+                   moderation_status: 'approved', verified_at: Time.current }
+    mention = Mention.create!(attributes.merge(source_url: 'https://example.org/post?a=1&b=2',
+                                              title: '<img src=x>'))
+    Mention.create!(attributes.merge(source_url: 'https://fallback.example/post'))
+    Mention.create!(attributes.merge(source_url: 'javascript:alert(1)'))
+    Mention.create!(attributes.merge(source_url: 'https://hidden.example/post', moderation_status: 'pending'))
+    Mention.create!(attributes.merge(source_url: 'https://removed.example/post', verification_status: 'deleted'))
+    other = create(:post, category: category)
+    Mention.create!(attributes.merge(target_entry: other, source_url: 'https://other.example/post'))
+
+    get article.link
+    expect(last_response).to be_ok
+    section = Nokogiri::HTML(last_response.body).at_css('section.webmentions')
+    expect(section.css('a').map { |link| [link['href'], link.text, link['rel']] }).to contain_exactly(
+      ['https://example.org/post?a=1&b=2', '<img src=x>', 'ugc nofollow'],
+      ['https://fallback.example/post', 'fallback.example', 'ugc nofollow']
+    )
+    expect(section.css('img')).to be_empty
+
+    mention.update!(moderation_status: 'rejected')
+    Mention.public_webmentions.where(source_url: 'https://fallback.example/post').update_all(verification_status: 'deleted')
+    get article.link
+    expect(last_response).to be_ok
+    expect(Nokogiri::HTML(last_response.body).at_css('section.webmentions')).to be_nil
+  end
+
   it 'attributes worker cache observations to the request without recording external URLs' do
     article.update!(body: '<p><a href="https://external.example/sensitive">link</a></p>')
     fetcher = instance_double(Lokka::OGP::Fetcher)

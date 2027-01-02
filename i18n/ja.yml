@@ -365,6 +365,7 @@ ja:
         private: 送信する
     related:
       referrers: この記事を参照している記事
+      webmentions: 他のサイトからの参照
       similar: この記事に似ている記事
       prevnext: 前後の記事
       latest: この記事が最新の記事です

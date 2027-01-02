@@ -353,6 +353,7 @@ en:
         private: Send
     related:
       referrers: Articles referencing this post
+      webmentions: References from other sites
       similar: Similar articles
       prevnext: Previous & Next Articles
       latest: This is the latest article
