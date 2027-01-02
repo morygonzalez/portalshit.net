@@ -1,14 +1,11 @@
 - if @entry.is_a?(Post)
-  - profile_cache(:referrers, 'hit')
-  = cache_fragment %(#{@entry.id}-referrers-v2-#{I18n.locale}), expires_in: 1.hour do
-    - profile_cache(:referrers, 'miss')
-    - entries = page_profile_measure(:referrers_lookup) { referrers.to_a }
-    - if entries.any?
-      %section.entries-list.referrers
-        %h3= t('theme.related.referrers')
-        .items
-          - entries.each do |referrer|
-            = partial :_entry_list_item, locals: { post: referrer, type: 'referrer' }
+  - entries = page_profile_measure(:referrers_lookup) { referrers.to_a }
+  - if entries.any?
+    %section.entries-list.referrers
+      %h3= t('theme.related.referrers')
+      .items
+        - entries.each do |referrer|
+          = partial :_entry_list_item, locals: { post: referrer, type: 'referrer' }
 - if @entry.is_a?(Post) && page_profile_measure(:similar_entries_lookup) { @entry.similar_entries.present? }
   %section.entries-list.similar
     %h3= t('theme.related.similar')

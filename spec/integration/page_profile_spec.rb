@@ -45,27 +45,28 @@ describe 'Page profiling' do
     expect(records.last[:phases_ms]).not_to have_key(:layout)
   end
 
-  [true, false].each do |has_referrers|
-    it "caches the referrer lookup when the result is #{has_referrers ? 'populated' : 'empty'}" do
-      if has_referrers
-        create(:post, category: category, title: 'Linking article', body: %(<a href="#{article.link}">link</a>))
-      end
+  it 'shows the current backlinks as a source is published, edited, hidden or deleted' do
+    source = create(:post, category: category, title: 'Linking article', draft: true,
+                           body: %(<a href="#{article.link}">link</a>))
 
-      Dir.mktmpdir do |cache_dir|
-        allow(Lokka::App).to receive(:cache_fragments_output_dir).and_return(cache_dir)
-
-        %w[miss hit].each do |cache_state|
-          get article.link
-
-          expect(last_response).to be_ok
-          section = Nokogiri::HTML(last_response.body).at_css('section.referrers')
-          expect(!section.nil?).to eq(has_referrers)
-          expect(section.text).to include('Linking article') if has_referrers
-          expect(records.last[:cache][:referrers]).to eq(cache_state)
-          expect(records.last[:phases_ms].key?(:referrers_lookup)).to eq(cache_state == 'miss')
-        end
-      end
+    backlinks = lambda do
+      get article.link
+      expect(last_response).to be_ok
+      expect(records.last[:phases_ms]).to have_key(:referrers_lookup)
+      Nokogiri::HTML(last_response.body).at_css('section.referrers')&.text
     end
+
+    expect(backlinks.call).to be_nil
+    source.update!(draft: false)
+    expect(backlinks.call).to include('Linking article')
+    source.update!(title: 'Renamed article')
+    expect(backlinks.call).to include('Renamed article')
+    source.update!(draft: true)
+    expect(backlinks.call).to be_nil
+    source.update!(draft: false)
+    expect(backlinks.call).to include('Renamed article')
+    source.destroy!
+    expect(backlinks.call).to be_nil
   end
 
   it 'attributes worker cache observations to the request without recording external URLs' do

@@ -7,7 +7,8 @@ module Lokka
 
   module Helpers
     def referrers
-      Entry.includes(:category).published.where('body like ?', "%#{@entry.link}%")
+      sources = Mention.internal.where(target_entry_id: @entry.id).select(:source_entry_id)
+      Entry.includes(:category).published.where(id: sources)
     end
   end
 end
