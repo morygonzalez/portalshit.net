@@ -37,6 +37,7 @@ class Entry < ActiveRecord::Base
   after_save :mark_atom_feed_changed
   after_destroy :mark_atom_feed_removed
   after_commit :purge_atom_cache_and_notify
+  after_save :sync_internal_mentions, if: :internal_mentions_changed?
   after_rollback { @atom_feed_changed = false }
 
   default_scope { order('entries.created_at DESC') }
@@ -221,6 +222,14 @@ class Entry < ActiveRecord::Base
   end
 
   private
+
+  def internal_mentions_changed?
+    (saved_changes.keys & %w[body markup draft slug created_at category_id]).any?
+  end
+
+  def sync_internal_mentions
+    Lokka::InternalMentions.sync(id)
+  end
 
   def validate_body_byte_length
     limit = self.class.body_byte_limit

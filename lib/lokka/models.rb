@@ -19,6 +19,7 @@
   similarity
   entry_embedding
   entry_summary
+  mention
 ].each do |model|
   require "lokka/models/#{model}"
 end

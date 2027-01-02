@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_10_11_000000) do
+ActiveRecord::Schema.define(version: 2027_01_02_000000) do
 
   create_table "activities", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "user_id", null: false
@@ -135,6 +135,21 @@ ActiveRecord::Schema.define(version: 2026_10_11_000000) do
     t.datetime "updated_at"
   end
 
+  create_table "mentions", force: :cascade do |t|
+    t.integer "target_entry_id", null: false
+    t.integer "source_entry_id"
+    t.string "kind", null: false
+    t.text "source_url"
+    t.string "source_url_hash", limit: 64
+    t.string "verification_status", null: false
+    t.string "moderation_status", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["source_entry_id"], name: "index_mentions_on_source_entry_id"
+    t.index ["target_entry_id", "source_entry_id"], name: "index_mentions_on_target_entry_id_and_source_entry_id", unique: true
+    t.index ["target_entry_id", "source_url_hash"], name: "index_mentions_on_target_entry_id_and_source_url_hash", unique: true
+  end
+
   create_table "options", primary_key: "name", id: :string, charset: "utf8mb3", force: :cascade do |t|
     t.text "value"
     t.datetime "created_at"
@@ -200,4 +215,6 @@ ActiveRecord::Schema.define(version: 2026_10_11_000000) do
 
   add_foreign_key "activities", "users"
   add_foreign_key "activity_data_points", "activities"
+  add_foreign_key "mentions", "entries", column: "source_entry_id", on_delete: :cascade
+  add_foreign_key "mentions", "entries", column: "target_entry_id", on_delete: :cascade
 end
