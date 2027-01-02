@@ -14,6 +14,7 @@ module Lokka
 
       app.before do
         return if request.request_method != 'POST'
+        return if request.path_info == '/webmention'
         return if request.env['PATH_INFO'].match?(%r{^/admin/})
         return if request.env['PATH_INFO'].match?(%r{^/api/chat/})
         return unless Lokka.production?

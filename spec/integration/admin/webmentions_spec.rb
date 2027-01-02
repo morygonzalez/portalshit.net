@@ -94,6 +94,15 @@ describe 'Webmention moderation' do
     expect(delivery.reload).to have_attributes(status: 'pending', attempts: 0, last_error: nil)
   end
 
+  it 'accepts Webmentions without a CAPTCHA in production mode' do
+    allow(Lokka).to receive(:production?).and_return(true)
+    post '/webmention', { source: source, target: target }
+    expect(last_response.status).to eq(202)
+
+    post '/webmention-other', { source: source, target: target }
+    expect(last_response.status).to eq(402)
+  end
+
   it 'rejects a notification to a draft' do
     article.update!(draft: true)
     post '/webmention', { source: source, target: target }
