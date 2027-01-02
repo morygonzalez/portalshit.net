@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_000002) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_000003) do
   create_table "activities", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
     t.integer "user_id", null: false
     t.string "title", null: false
@@ -117,15 +117,6 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_000002) do
     t.datetime "updated_at", null: false
     t.index ["content_hash"], name: "index_entry_summaries_on_content_hash"
     t.index ["entry_id"], name: "index_entry_summaries_on_entry_id", unique: true
-  end
-
-  create_table "entry_term_frequencies", id: :integer, charset: "utf8mb4", collation: "utf8mb4_unicode_ci", force: :cascade do |t|
-    t.integer "entry_id", null: false
-    t.string "term", null: false
-    t.integer "term_count", default: 0, null: false
-    t.datetime "entry_updated_at", precision: nil, null: false
-    t.index ["entry_id", "term"], name: "index_entry_term_frequencies_on_entry_id_and_term", unique: true
-    t.index ["entry_id"], name: "index_entry_term_frequencies_on_entry_id"
   end
 
   create_table "field_names", id: :integer, charset: "utf8mb3", force: :cascade do |t|
