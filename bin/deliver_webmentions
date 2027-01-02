@@ -3,6 +3,8 @@ set -eu
 
 source "$(dirname -- "$0")/batch_container"
 
+[[ -f "$DEPLOY_PATH/shared/webmention-delivery.enabled" ]] || exit 0
+
 exec 9>"$DEPLOY_PATH/shared/tmp/webmention-deliveries.lock"
 flock -n 9 || exit 0
 

@@ -8,6 +8,10 @@
 
 検索インデックスや類似記事の更新などは Docker で実行する。`bin/batch_container` はデプロイ済みリリースのコードと `.batch-image` に記録されたイメージを組み合わせる。記録がない場合は、サーバー上の `morygonzalez/portalshit:ruby-4.1.0` を使う。DB 設定、環境変数ファイル、検索インデックスはサーバーの共有ディレクトリからマウントする。
 
+### Webmention ジョブの有効化
+
+`/var/www/deploys/portalshit/shared` に `webmention-verification.enabled` があると検証と著者メールが動く。`webmention-delivery.enabled` があると外部への送信が動く。各ファイルを削除すると次回以降の cron 実行を停止できる。すでに実行中のジョブは完了まで待つ。手動の Rake タスクにはこの制御が適用されない。
+
 ### Webmention の受信と検証
 
 公開記事の `rel="webmention"` が示す `POST /webmention` は通知を DB に保存する。cron は5分ごとに最大20件を検証し、取得できなかった通知は間隔を空けて再試行する。手動実行にはリリースディレクトリで `rbenv exec bundle exec rake mentions:verify` を使う。検証済みの通知は管理画面のコメントメニュー内にある Webmentions で承認できる。 初めてリンクを確認した承認待ちの通知は記事の著者へ SES でメール送信する。送信失敗は `webmentions.log` に記録し、他の通知の検証は続行する。
