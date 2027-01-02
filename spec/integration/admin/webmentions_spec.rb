@@ -48,6 +48,38 @@ describe 'Webmention moderation' do
     expect(mention.reload.verification_status).to eq('deleted')
   end
 
+  it 'emails the article author after the first successful verification' do
+    article
+    client = Aws::SESV2::Client.new(stub_responses: true)
+    allow(Aws::SESV2::Client).to receive(:new).and_return(client)
+    allow(Lokka).to receive(:test?).and_return(false)
+    fetcher = instance_double(Lokka::Webmention::Fetcher)
+    allow(Lokka::Webmention::Fetcher).to receive(:new).and_return(fetcher)
+
+    post '/webmention', { source: source, target: target }
+    expect(last_response.status).to eq(202)
+    expect(client.api_requests).to be_empty
+
+    allow(fetcher).to receive(:get).with(source).and_return([503, nil, URI(source)])
+    Lokka::Webmention.verify_due
+    expect(client.api_requests).to be_empty
+
+    mention = Mention.webmentions.first
+    mention.update!(verify_after: 1.second.ago)
+    allow(fetcher).to receive(:get).with(source).
+      and_return([200, %(<a href="#{target}">reference</a>), URI(source)])
+    Lokka::Webmention.verify_due
+    expect(mention.reload.verification_status).to eq('verified')
+    expect(client.api_requests.size).to eq(1)
+    params = client.api_requests.first.fetch(:params)
+    expect(params.fetch(:destination)).to eq(to_addresses: [article.user.email])
+    expect(params.dig(:content, :simple, :body, :text, :data)).to include(article.title, source, '/admin/webmentions')
+
+    post '/webmention', { source: source, target: target }
+    Lokka::Webmention.verify_due
+    expect(client.api_requests.size).to eq(1)
+  end
+
   it 'lists failed outgoing notifications and supports an authenticated retry' do
     article.update!(body: '<a href="https://example.com/post">Link</a>')
     delivery = WebmentionDelivery.find_by!(source_entry_id: article.id)

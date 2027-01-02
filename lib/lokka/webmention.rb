@@ -64,21 +64,25 @@ module Lokka
       return unless token
 
       status, title = verification_result(mention)
-      mention.with_lock do
+      notify_author = mention.with_lock do
         next if mention.verification_token != token
 
         if status == 'failed' && mention.verification_attempts < 3
           attempts = mention.verification_attempts + 1
           mention.update!(verification_attempts: attempts, verify_after: Time.current + (5**attempts).minutes)
-        else
-          attributes = { verify_after: nil, verification_token: nil }
-          if status != 'failed' || mention.verification_status != 'verified'
-            attributes.merge!(verification_status: status, title: title)
-            attributes[:verified_at] = Time.current if status == 'verified'
-          end
-          mention.update!(attributes)
+          next false
         end
+
+        first_verification = status == 'verified' && mention.verified_at.nil?
+        attributes = { verify_after: nil, verification_token: nil }
+        if status != 'failed' || mention.verification_status != 'verified'
+          attributes.merge!(verification_status: status, title: title)
+          attributes[:verified_at] = Time.current if status == 'verified'
+        end
+        mention.update!(attributes)
+        first_verification && mention.moderation_status == 'pending'
       end
+      AuthorNotifier.new(mention).deliver if notify_author
     rescue ActiveRecord::RecordNotFound
       nil
     end
@@ -117,5 +121,6 @@ module Lokka
   end
 end
 
+require_relative 'webmention/author_notifier'
 require_relative 'webmention/fetcher'
 require_relative 'webmention/outbox'

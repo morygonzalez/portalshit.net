@@ -10,7 +10,7 @@
 
 ### Webmention の受信と検証
 
-公開記事の `rel="webmention"` が示す `POST /webmention` は通知を DB に保存する。cron は5分ごとに最大20件を検証し、取得できなかった通知は間隔を空けて再試行する。手動実行にはリリースディレクトリで `rbenv exec bundle exec rake mentions:verify` を使う。検証済みの通知は管理画面のコメントメニュー内にある Webmentions で承認できる。
+公開記事の `rel="webmention"` が示す `POST /webmention` は通知を DB に保存する。cron は5分ごとに最大20件を検証し、取得できなかった通知は間隔を空けて再試行する。手動実行にはリリースディレクトリで `rbenv exec bundle exec rake mentions:verify` を使う。検証済みの通知は管理画面のコメントメニュー内にある Webmentions で承認できる。 初めてリンクを確認した承認待ちの通知は記事の著者へ SES でメール送信する。送信失敗は `webmentions.log` に記録し、他の通知の検証は続行する。
 
 公開前に [Webmention 用の Nginx 設定例](../../config/nginx-webmention.conf.example)を参考に、リクエスト頻度と本文サイズの上限を設定する。転送先を既存の Puma 設定に合わせ、`nginx -t` の成功後にリロードする。設定例の全体上限は毎分1件。初回と最大3回の再試行を含め、5分あたり20件の検証枠に収める。送信元サイトは公開 IPv4 アドレスを持つ必要がある。
 
