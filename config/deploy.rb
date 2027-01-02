@@ -113,18 +113,7 @@ namespace :deploy do
       end
     end
   end
-  desc 'Rebuild stored internal references before publishing'
-  task :rebuild_internal_mentions do
-    next unless ENV['REBUILD_INTERNAL_MENTIONS'] == '1'
-
-    on roles(:app) do
-      within release_path do
-        execute '/var/www/app/.rbenv/bin/rbenv', 'exec', 'bundle', 'exec', 'rake', 'mentions:rebuild', 'RACK_ENV=production'
-      end
-    end
-  end
   after :updated, :migrate
-  after :migrate, :rebuild_internal_mentions
 
   before :restart, :compile_userdic
 
